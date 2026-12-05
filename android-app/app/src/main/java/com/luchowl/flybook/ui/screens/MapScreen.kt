@@ -2,12 +2,9 @@ package com.luchowl.flybook.ui.screens
 
 import android.content.Context
 import android.content.res.Resources
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.preference.PreferenceManager
 import android.widget.TextView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -48,6 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -128,13 +128,13 @@ private object MapPrefs {
     private const val PREFS = "map_prefs"
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun tileId(c: Context): String = prefs(c).getString("tile", "standard") ?: "standard"
-    fun setTileId(c: Context, id: String) { prefs(c).edit().putString("tile", id).apply() }
+    fun setTileId(c: Context, id: String) { prefs(c).edit { putString("tile", id) } }
     fun viewId(c: Context): String = prefs(c).getString("view", "globe") ?: "globe"
-    fun setViewId(c: Context, id: String) { prefs(c).edit().putString("view", id).apply() }
+    fun setViewId(c: Context, id: String) { prefs(c).edit { putString("view", id) } }
     fun lineColor(c: Context): Int = prefs(c).getInt("line_color", 0xFF60A5FA.toInt())
-    fun setLineColor(c: Context, color: Int) { prefs(c).edit().putInt("line_color", color).apply() }
+    fun setLineColor(c: Context, color: Int) { prefs(c).edit { putInt("line_color", color) } }
     fun markerColor(c: Context): Int = prefs(c).getInt("marker_color", 0xFF22D3EE.toInt())
-    fun setMarkerColor(c: Context, color: Int) { prefs(c).edit().putInt("marker_color", color).apply() }
+    fun setMarkerColor(c: Context, color: Int) { prefs(c).edit { putInt("marker_color", color) } }
 }
 
 @Composable
@@ -329,7 +329,8 @@ private fun OsmdroidMap(
         }
     }
     val mapView = remember {
-        Configuration.getInstance().load(context, PreferenceManager.getDefaultSharedPreferences(context))
+        // Same file PreferenceManager.getDefaultSharedPreferences (deprecated) used, so osmdroid keeps its settings.
+        Configuration.getInstance().load(context, context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE))
         Configuration.getInstance().userAgentValue = "FlybookApp/1.0 (Android; flight log)"
         MapView(context).apply {
             setTileSource(tileStyles.first { it.id == tileId }.source)
@@ -391,7 +392,7 @@ private class MapInfoWindow(mapView: MapView) : InfoWindow(R.layout.map_info_bub
 private fun makeMarkerIcon(resources: Resources, color: Int): Drawable {
     val density = resources.displayMetrics.density
     val size = (14f * density).toInt().coerceAtLeast(14)
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(size, size)
     val c = Canvas(bmp)
     val r = size / 2f
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -399,7 +400,7 @@ private fun makeMarkerIcon(resources: Resources, color: Int): Drawable {
     c.drawCircle(r, r, r, p)
     p.color = color
     c.drawCircle(r, r, r - 1.5f * density, p)
-    return BitmapDrawable(resources, bmp)
+    return bmp.toDrawable(resources)
 }
 
 private fun updateRoutes(

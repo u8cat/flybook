@@ -37,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,7 +104,7 @@ private fun MonthlyChart(counts: List<Int>) {
 fun DashboardScreen(vm: FlybookViewModel = viewModel()) {
     val flights by vm.flights.collectAsStateWithLifecycle()
 
-    var selectedYear by remember { mutableStateOf(0) } // 0 = All
+    var selectedYear by remember { mutableIntStateOf(0) } // 0 = All
     var selectedAch by remember { mutableStateOf<Achievement?>(null) }
     var showWrapped by remember { mutableStateOf(false) }
 

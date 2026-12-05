@@ -1,7 +1,6 @@
 package com.luchowl.flybook.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -33,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luchowl.flybook.data.Flight
@@ -182,7 +182,7 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                         modifier = Modifier
                             .clickable {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Luchowl/flybook"))
+                                    Intent(Intent.ACTION_VIEW, "https://github.com/Luchowl/flybook".toUri())
                                 )
                             }
                             .padding(top = 4.dp),

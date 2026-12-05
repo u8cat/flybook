@@ -23,10 +23,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -84,7 +84,7 @@ private data class Dest(
 
 private val destinations = listOf(
     Dest("dashboard", "Dashboard", Icons.Default.BarChart),
-    Dest("flights", "My Flights", Icons.Default.List),
+    Dest("flights", "My Flights", Icons.AutoMirrored.Filled.List),
     Dest("map", "Map", Icons.Default.Map),
     Dest("stats", "Stats", Icons.Default.Leaderboard),
     Dest("settings", "Settings", Icons.Default.Settings),

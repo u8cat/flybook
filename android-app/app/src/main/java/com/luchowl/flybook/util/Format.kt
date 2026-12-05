@@ -1,6 +1,9 @@
 package com.luchowl.flybook.util
 
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -8,14 +11,21 @@ import java.util.TimeZone
 
 object Format {
 
-    private val dateFmt = SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-    }
     private val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
-    fun date(millis: Long): String = dateFmt.format(Date(millis))
+    @Volatile
+    private var dateFmt: Pair<Locale, DateTimeFormatter>? = null
+
+    /** Display formatter for the *current* locale, rebuilt only when the user switches language. */
+    private fun dateFormatter(): DateTimeFormatter {
+        val locale = Locale.getDefault()
+        dateFmt?.let { (cachedLocale, fmt) -> if (cachedLocale == locale) return fmt }
+        return DateTimeFormatter.ofPattern("MMM d, yyyy", locale).also { dateFmt = locale to it }
+    }
+
+    fun date(millis: Long): String = dateFormatter().format(Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC))
 
     fun iso(millis: Long): String = isoFmt.format(Date(millis))
 

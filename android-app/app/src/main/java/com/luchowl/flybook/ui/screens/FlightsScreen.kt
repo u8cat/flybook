@@ -48,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -368,7 +369,7 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     var editing by remember { mutableStateOf<Flight?>(null) }
     var detail by remember { mutableStateOf<Flight?>(null) }
     var sortKey by remember { mutableStateOf("date") }
-    var selectedYear by remember { mutableStateOf(0) }
+    var selectedYear by remember { mutableIntStateOf(0) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(true) }
