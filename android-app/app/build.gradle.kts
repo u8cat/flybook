@@ -18,7 +18,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.luchowl.flybook"
+        applicationId = "com.u8cat.flybook"
         minSdk = 26
         targetSdk = 36
         versionCode = 6
