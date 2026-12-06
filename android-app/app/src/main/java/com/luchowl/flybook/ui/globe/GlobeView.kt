@@ -137,7 +137,7 @@ private typealias LatLon = Pair<Double, Double>
 
 internal fun buildScene(routes: List<FlightRoute>, ref: ReferenceData?): GlobeScene {
     val airportByPos = HashMap<LatLon, Airport>()
-    ref?.airports?.values?.forEach { airportByPos[it.lat to it.lon] = it }
+    ref?.allAirports?.forEach { airportByPos[it.lat to it.lon] = it }
 
     // A→B and B→A share one arc.
     val routeCounts = LinkedHashMap<Pair<LatLon, LatLon>, Int>()

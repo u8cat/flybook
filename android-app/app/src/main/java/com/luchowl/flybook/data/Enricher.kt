@@ -117,11 +117,32 @@ object Enricher {
         return a.tzOffset?.let { ZoneOffset.ofTotalSeconds((it * 3600.0).roundToInt()) }
     }
 
+    /**
+     * The airline the flight's codes clearly meant on its date. When both codes are known they must agree;
+     * otherwise there is no clear record and the name from the import file is kept.
+     */
+    private fun airlineOn(flight: Flight, ref: ReferenceData): Airline? {
+        val iata = flight.airlineIata
+        val icao = flight.airlineIcao
+        val byIata = ref.airlineOn(iata, flight.flightDate)
+        val byIcao = ref.airlineOn(icao, flight.flightDate)
+        return when {
+            byIata != null && (icao.isEmpty() || byIata.icao.isEmpty() || byIata.icao.equals(icao, true)) -> byIata
+            byIcao != null && (iata.isEmpty() || byIcao.iata.isEmpty() || byIcao.iata.equals(iata, true)) -> byIcao
+            else -> null
+        } ?: ref.airlineByName(flight.airlineName)
+    }
+
     fun enrich(flight: Flight, ref: ReferenceData): Flight {
-        val dep = ref.airport(flight.departureIata.ifEmpty { flight.departureIcao })
-        val arr = ref.airport(flight.arrivalIata.ifEmpty { flight.arrivalIcao })
-        val airline = ref.airline(flight.airlineIata.ifEmpty { flight.airlineIcao })
-            ?: ref.airlineByName(flight.airlineName)
+        // Codes get reused, so names come only from an entry that clearly applied on the flight date (overriding the
+        // often-outdated names in import files). Coordinates/timezone fall back to today's entry for the code.
+        val depCode = flight.departureIata.ifEmpty { flight.departureIcao }
+        val arrCode = flight.arrivalIata.ifEmpty { flight.arrivalIcao }
+        val depOn = ref.airportOn(depCode, flight.flightDate)
+        val arrOn = ref.airportOn(arrCode, flight.flightDate)
+        val dep = depOn ?: ref.airport(depCode)
+        val arr = arrOn ?: ref.airport(arrCode)
+        val airline = airlineOn(flight, ref)
         val plane = ref.plane(flight.aircraftType.ifEmpty { flight.aircraftName })
             ?: ref.planeByName(flight.aircraftName)
         val a220 = cseriesToA220(flight.aircraftType, flight.aircraftName.ifEmpty { plane?.name.orEmpty() })
@@ -146,14 +167,14 @@ object Enricher {
         return flight.copy(
             departureIata = if (flight.departureIata.isEmpty()) dep?.iata ?: flight.departureIata else flight.departureIata,
             departureIcao = if (flight.departureIcao.isEmpty()) dep?.icao ?: flight.departureIcao else flight.departureIcao,
-            departureName = dep?.name ?: flight.departureName,
-            departureCity = dep?.city ?: flight.departureCity,
-            departureCountry = dep?.country ?: flight.departureCountry,
+            departureName = depOn?.name ?: flight.departureName,
+            departureCity = depOn?.city ?: flight.departureCity.ifEmpty { dep?.city.orEmpty() },
+            departureCountry = depOn?.country ?: flight.departureCountry.ifEmpty { dep?.country.orEmpty() },
             arrivalIata = if (flight.arrivalIata.isEmpty()) arr?.iata ?: flight.arrivalIata else flight.arrivalIata,
             arrivalIcao = if (flight.arrivalIcao.isEmpty()) arr?.icao ?: flight.arrivalIcao else flight.arrivalIcao,
-            arrivalName = arr?.name ?: flight.arrivalName,
-            arrivalCity = arr?.city ?: flight.arrivalCity,
-            arrivalCountry = arr?.country ?: flight.arrivalCountry,
+            arrivalName = arrOn?.name ?: flight.arrivalName,
+            arrivalCity = arrOn?.city ?: flight.arrivalCity.ifEmpty { arr?.city.orEmpty() },
+            arrivalCountry = arrOn?.country ?: flight.arrivalCountry.ifEmpty { arr?.country.orEmpty() },
             airlineName = airline?.name ?: flight.airlineName,
             aircraftType = a220?.second ?: flight.aircraftType,
             aircraftName = a220?.first ?: plane?.name ?: flight.aircraftName,

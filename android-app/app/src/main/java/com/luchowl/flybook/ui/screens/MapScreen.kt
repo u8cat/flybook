@@ -325,7 +325,7 @@ private fun OsmdroidMap(
     val context = LocalContext.current
     val airportByPos = remember(ref) {
         HashMap<Pair<Double, Double>, Airport>().apply {
-            ref?.airports?.values?.forEach { put(it.lat to it.lon, it) }
+            ref?.allAirports?.forEach { put(it.lat to it.lon, it) }
         }
     }
     val mapView = remember {

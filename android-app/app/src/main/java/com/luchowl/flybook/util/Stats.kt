@@ -89,8 +89,11 @@ object Stats {
     fun mapRoutes(flights: List<Flight>, ref: ReferenceData): List<FlightRoute> {
         val out = mutableListOf<FlightRoute>()
         for (f in flights) {
-            val dep = ref.airport(f.departureIata.ifEmpty { f.departureIcao }) ?: continue
-            val arr = ref.airport(f.arrivalIata.ifEmpty { f.arrivalIcao }) ?: continue
+            val depCode = f.departureIata.ifEmpty { f.departureIcao }
+            val arrCode = f.arrivalIata.ifEmpty { f.arrivalIcao }
+            // Where the code pointed on the flight date (airports move but keep their codes), else today's entry.
+            val dep = ref.airportOn(depCode, f.flightDate) ?: ref.airport(depCode) ?: continue
+            val arr = ref.airportOn(arrCode, f.flightDate) ?: ref.airport(arrCode) ?: continue
             if (dep.lat == 0.0 && dep.lon == 0.0) continue
             if (arr.lat == 0.0 && arr.lon == 0.0) continue
             out += FlightRoute(dep.lat, dep.lon, arr.lat, arr.lon, f)

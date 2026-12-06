@@ -216,6 +216,11 @@
     "icao": "B722"
   },
   {
+    "name": "Boeing 737",
+    "iata": "737",
+    "icao": "B73X"
+  },
+  {
     "name": "Boeing 737-100",
     "iata": "731",
     "icao": "B731"

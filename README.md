@@ -113,3 +113,5 @@ android-app/
 ## License
 
 Released under the [MIT License](LICENSE).
+
+Bundled airport data includes airports from [OurAirports](https://ourairports.com/data/) (public domain) and time zones from [mwgg/Airports](https://github.com/mwgg/Airports) (MIT License, © 2014 mwgg). Historical airport and airline codes and airline ICAO codes come from [Wikidata](https://www.wikidata.org/) (CC0).

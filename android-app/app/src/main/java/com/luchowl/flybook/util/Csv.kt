@@ -194,6 +194,24 @@ object Csv {
         return null
     }
 
+    /** Flightradar24 airline cell: "Air Berlin (AB/BER)", or "Inselflieger (/LFH)" without an IATA code. */
+    private val FR24_AIRLINE = Regex("""^(.*?)\s*\(([0-9A-Z]{0,2})/([A-Z]{3})\)$""")
+
+    /** Trailing "(IATA/ICAO)" of a Flightradar24 airport cell. */
+    private val AIRPORT_CODES = Regex("""\(([A-Z0-9]{3})/([A-Z0-9]{4})\)\s*$""")
+
+    /**
+     * The name written before the "(code…)" group, e.g. "Boeing 737" from "Boeing 737 (B73X)"; "" when [raw] is just
+     * codes. Kept only as a fallback: Enricher prefers the reference data's name for the flight's date, since
+     * exported names are often outdated.
+     */
+    private fun nameBeforeCode(raw: String, code: String): String {
+        val v = raw.trim()
+        if (code.isEmpty()) return v
+        val i = v.indexOf("($code", ignoreCase = true)
+        return if (i > 0) v.substring(0, i).trim() else ""
+    }
+
     /** Flightradar24 exports a missing airline as "(/)" and a missing aircraft as "()". */
     private fun missingIfPlaceholder(value: String): String =
         if (value.any { it.isLetterOrDigit() }) value else ""
@@ -292,12 +310,24 @@ object Csv {
             if (r.size < 2) continue
             val get = { idx: Int -> if (idx in 0 until r.size) r[idx].trim() else "" }
             val date = Format.parseIso(get(colDate)) ?: continue
-            val dep = extractCode(get(colFrom))
-            val arr = extractCode(get(colTo))
+            val fromRaw = get(colFrom)
+            val toRaw = get(colTo)
+            val dep = extractCode(fromRaw)
+            val arr = extractCode(toRaw)
             if (dep.isEmpty() || arr.isEmpty()) continue
+            // "City / Airport name (IATA/ICAO)" in Flightradar24 exports
+            fun icaoOf(raw: String, iata: String) =
+                AIRPORT_CODES.find(raw)?.takeIf { it.groupValues[1] == iata }?.groupValues?.get(2) ?: ""
+            fun cityOf(label: String) = if (" / " in label) label.substringBefore(" / ").trim() else ""
+            fun nameOf(label: String) = if (" / " in label) label.substringAfter(" / ").trim() else label
+            val depLabel = nameBeforeCode(fromRaw, dep)
+            val arrLabel = nameBeforeCode(toRaw, arr)
             val airlineRaw = missingIfPlaceholder(get(colAirline))
             val aircraftRaw = missingIfPlaceholder(get(colAircraft))
-            val airlineCode = extractCode(airlineRaw, 2) // airline IATA can be 2 chars (AC, W6)
+            val fr24Airline = FR24_AIRLINE.find(airlineRaw.trim())
+            val airlineCode = fr24Airline?.groupValues?.get(2) ?: extractCode(airlineRaw, 2) // IATA can be 2 chars (AC, W6)
+            val airlineIcao = fr24Airline?.groupValues?.get(3) ?: ""
+            val airlineName = fr24Airline?.groupValues?.get(1)?.trim() ?: nameBeforeCode(airlineRaw, airlineCode)
             val aircraftCode = extractCode(aircraftRaw, 2)
             val durationMinutes = if (colDuration >= 0) parseDurationMinutes(get(colDuration)) else 0
             val depTime = if (colDepTime >= 0) parseTimeOfDay(get(colDepTime)) else null
@@ -307,11 +337,18 @@ object Csv {
                 flightDate = date,
                 flightNumber = get(colNumber),
                 airlineIata = airlineCode,
-                airlineName = if (airlineCode.isEmpty()) airlineRaw else "",
+                airlineIcao = airlineIcao,
+                airlineName = airlineName,
                 departureIata = dep,
+                departureIcao = icaoOf(fromRaw, dep),
+                departureName = nameOf(depLabel),
+                departureCity = cityOf(depLabel),
                 arrivalIata = arr,
+                arrivalIcao = icaoOf(toRaw, arr),
+                arrivalName = nameOf(arrLabel),
+                arrivalCity = cityOf(arrLabel),
                 aircraftType = aircraftCode,
-                aircraftName = if (aircraftCode.isEmpty()) aircraftRaw else "",
+                aircraftName = nameBeforeCode(aircraftRaw, aircraftCode),
                 registration = get(colRegistration),
                 seatNumber = get(colSeat),
                 cabinClass = get(colClass),
