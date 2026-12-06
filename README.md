@@ -5,6 +5,9 @@
 <p align="center"><img src="logo.png" width="128" alt="Flybook logo"></p>
 
 <p align="center">
+  <a href="https://github.com/u8cat/flybook/actions/workflows/build.yml">
+    <img src="https://github.com/u8cat/flybook/actions/workflows/build.yml/badge.svg?branch=main" alt="Build">
+  </a>
   <a href="https://github.com/u8cat/flybook/releases">
     <img src="https://img.shields.io/badge/version-v1.0.5%2Bu8cat.1-blue" alt="Version">
   </a>
