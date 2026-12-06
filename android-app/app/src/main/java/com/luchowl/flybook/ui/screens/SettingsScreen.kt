@@ -182,7 +182,7 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                         modifier = Modifier
                             .clickable {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, "https://github.com/Luchowl/flybook".toUri())
+                                    Intent(Intent.ACTION_VIEW, "https://github.com/u8cat/flybook".toUri())
                                 )
                             }
                             .padding(top = 4.dp),

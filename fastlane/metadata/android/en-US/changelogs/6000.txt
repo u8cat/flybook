@@ -1,0 +1,4 @@
+- Flightradar24 import: a missing airline "(/)" or aircraft "()" is no longer saved as a name, and 00:00 is kept as a real time
+- New fields: seat type (window, middle, aisle) and flight reason (leisure, business, crew, other); new "Private" class
+- Updated airport and airline data, e.g. Mexico City Felipe Ángeles (NLU); B73X is shown as Boeing 737
+- Old flights show the airport and airline of their time, e.g. Kai Tak, Atatürk or Air Berlin

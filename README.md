@@ -5,19 +5,16 @@
 <p align="center"><img src="logo.png" width="128" alt="Flybook logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Luchowl/flybook/releases">
-    <img src="https://img.shields.io/badge/version-v1.0.5-blue" alt="Version">
+  <a href="https://github.com/u8cat/flybook/releases">
+    <img src="https://img.shields.io/badge/version-v1.0.5%2Bu8cat.0-blue" alt="Version">
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/Luchowl/flybook" alt="License: MIT">
+    <img src="https://img.shields.io/github/license/u8cat/flybook" alt="License: MIT">
   </a>
   <img
     src="https://img.shields.io/badge/privacy-100%25%20local%20%E2%80%94%20no%20tracking-green"
     alt="Privacy: 100% local, no tracking"
   >
-  <a href="https://f-droid.org/en/packages/com.luchowl.flybook/">
-    <img src="https://img.shields.io/f-droid/v/com.luchowl.flybook?label=F-Droid" alt="Get it on F-Droid">
-  </a>
 </p>
 
 
@@ -59,7 +56,9 @@ Want to try it with demo data? Tap **Load sample flights** in **Settings**, or i
 
 ## Download
 
-Flybook is available on [F-Droid](https://f-droid.org/en/packages/com.luchowl.flybook/) and as a direct APK from the [Releases page](https://github.com/Luchowl/flybook/releases) on GitHub.
+Download the APK from the [Releases page](https://github.com/u8cat/flybook/releases) on GitHub.
+
+This is a fork of [Luchowl/flybook](https://github.com/Luchowl/flybook), which is also on [F-Droid](https://f-droid.org/en/packages/com.luchowl.flybook/).
 
 ## Getting Started
 
@@ -76,14 +75,14 @@ cd android-app
 ./gradlew assembleDebug
 ```
 
-The debug APK will be produced at `android-app/app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK will be produced at `android-app/app/build/outputs/apk/debug/flybook-<version>-debug.apk`.
 
 ### Run
 
 Open `android-app/` in Android Studio, wait for the Gradle sync, and press **Run** on an emulator or connected device. Or install the built APK directly:
 
 ```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/debug/flybook-*-debug.apk
 ```
 
 ## Privacy

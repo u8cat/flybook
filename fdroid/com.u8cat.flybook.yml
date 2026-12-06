@@ -1,0 +1,35 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Map styles include CARTO (basemaps.cartocdn.com) and USGS satellite (basemap.nationalmap.gov)
+      tile servers.
+  TetheredNet:
+    en-US: Map tiles always come from the baked-in OpenStreetMap, OpenTopoMap, CARTO
+      and USGS endpoints; the tile server URL cannot be changed in the app.
+Categories:
+  - Science & Education
+License: MIT
+AuthorName: u8cat
+SourceCode: https://github.com/u8cat/flybook
+IssueTracker: https://github.com/u8cat/flybook/issues
+
+AutoName: Flybook
+
+RepoType: git
+Repo: https://github.com/u8cat/flybook
+Binaries: https://github.com/u8cat/flybook/releases/download/v%v/flybook-%v.apk
+
+Builds:
+  - versionName: 1.0.5+u8cat.0
+    versionCode: 6000
+    commit: v1.0.5+u8cat.0
+    subdir: android-app/app
+    gradle:
+      - yes
+
+# Fill in the SHA-256 fingerprint of the release signing certificate once a release keystore exists.
+# AllowedAPKSigningKeys:
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.5+u8cat.0
+CurrentVersionCode: 6000
