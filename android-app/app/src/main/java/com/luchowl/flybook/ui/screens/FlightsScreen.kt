@@ -54,6 +54,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.luchowl.flybook.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -73,8 +78,10 @@ import com.luchowl.flybook.ui.ScreenTopBar
 import com.luchowl.flybook.ui.SectionHeader
 import com.luchowl.flybook.ui.TagChip
 import com.luchowl.flybook.ui.YearChip
+import com.luchowl.flybook.util.Connections
 import com.luchowl.flybook.util.Format
 import com.luchowl.flybook.util.Stats
+import com.luchowl.flybook.util.Units
 
 private val sortOptions = listOf(
     "date" to "Date",
@@ -113,6 +120,7 @@ private fun matchesQuery(f: Flight, query: String): Boolean {
 
 private data class FlightRowModel(
     val flight: Flight,
+    val marker: Connections.Level?, // error, ⚠️ or none (see Connections.marker)
     val depCode: String,
     val arrCode: String,
     val dateStr: String,
@@ -124,7 +132,7 @@ private data class FlightRowModel(
     val durationStr: String,
 )
 
-private fun buildFlightRowModel(f: Flight): FlightRowModel {
+private fun buildFlightRowModel(f: Flight, issues: List<Connections.Issue>?): FlightRowModel {
     val aircraft = f.aircraftName.ifEmpty { f.aircraftType }
     val subtitle = buildString {
         if (f.airlineName.isNotEmpty() || f.airlineIata.isNotEmpty()) {
@@ -134,13 +142,14 @@ private fun buildFlightRowModel(f: Flight): FlightRowModel {
     }
     return FlightRowModel(
         flight = f,
+        marker = Connections.marker(f, issues),
         depCode = Format.code(f.departureIata, f.departureIcao),
         arrCode = Format.code(f.arrivalIata, f.arrivalIcao),
         dateStr = Format.date(f.flightDate),
         subtitle = subtitle,
         aircraft = aircraft,
         registration = f.registration,
-        timeStr = Format.time(f.depHour, f.depMinute),
+        timeStr = Format.departureShort(f),
         distanceStr = Format.distance(f.distance),
         durationStr = Format.duration(f.durationMinutes),
     )
@@ -177,6 +186,10 @@ private fun FlightRow(model: FlightRowModel, onClick: () -> Unit, onDelete: () -
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
+                    model.marker?.let {
+                        Spacer(Modifier.width(8.dp))
+                        IssueMarker(it)
+                    }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -234,6 +247,7 @@ internal fun FlightDetailScreen(
     onBack: () -> Unit,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    issues: List<Connections.Issue> = emptyList(),
 ) {
     Scaffold(
         topBar = {
@@ -296,6 +310,28 @@ internal fun FlightDetailScreen(
 
             Spacer(Modifier.height(12.dp))
 
+            if (issues.isNotEmpty()) {
+                PanelCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        issues.forEach { issue ->
+                            Row(verticalAlignment = Alignment.Top) {
+                                IssueMarker(issue.level, Modifier.padding(top = 1.dp), size = 16.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(issueText(issue), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        if (flight.confirmed && issues.any { it.level == Connections.Level.WARNING }) {
+                            Text(
+                                "You confirmed this flight's data is accurate, so My Flights doesn't show its \u26A0\uFE0F.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
             // Departure / Arrival
             PanelCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -312,7 +348,7 @@ internal fun FlightDetailScreen(
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "${Format.code(flight.departureIata, flight.departureIcao)}${if (flight.departureIcao.isNotEmpty()) " / ${flight.departureIcao}" else ""} · ${Format.time(flight.depHour, flight.depMinute)}",
+                        "${Format.code(flight.departureIata, flight.departureIcao)}${if (flight.departureIcao.isNotEmpty()) " / ${flight.departureIcao}" else ""} · ${Format.departureShort(flight)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -328,7 +364,7 @@ internal fun FlightDetailScreen(
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "${Format.code(flight.arrivalIata, flight.arrivalIcao)}${if (flight.arrivalIcao.isNotEmpty()) " / ${flight.arrivalIcao}" else ""} · ${Format.time(flight.arrHour, flight.arrMinute)}",
+                        "${Format.code(flight.arrivalIata, flight.arrivalIcao)}${if (flight.arrivalIcao.isNotEmpty()) " / ${flight.arrivalIcao}" else ""} · ${Format.arrivalShort(flight)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -346,8 +382,8 @@ internal fun FlightDetailScreen(
                     DetailRow("Flight No.", flight.flightNumber)
                     DetailRow("Aircraft", flight.aircraftName.ifEmpty { flight.aircraftType })
                     DetailRow("Registration", flight.registration)
-                    DetailRow("Departure", Format.time(flight.depHour, flight.depMinute))
-                    DetailRow("Arrival", Format.time(flight.arrHour, flight.arrMinute))
+                    DetailRow("Departure", Format.departureDetail(flight))
+                    DetailRow("Arrival", Format.arrivalDetail(flight))
                     DetailRow("Duration", Format.duration(flight.durationMinutes))
                     DetailRow("Distance", Format.distance(flight.distance))
                     DetailRow("Seat", flight.seatNumber)
@@ -367,6 +403,7 @@ internal fun FlightDetailScreen(
 fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     val flights by vm.flights.collectAsStateWithLifecycle()
     val ref by vm.refData.collectAsStateWithLifecycle()
+    val issues by vm.flightIssues.collectAsStateWithLifecycle()
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Flight?>(null) }
     var detail by remember { mutableStateOf<Flight?>(null) }
@@ -381,7 +418,7 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     val display = remember(flights, sortKey, selectedYear, query) {
         sortedAndFiltered(flights, sortKey, selectedYear).filter { matchesQuery(it, query) }
     }
-    val displayModels = remember(display) { display.map { buildFlightRowModel(it) } }
+    val displayModels = remember(display, issues, Units.distance, Units.time) { display.map { buildFlightRowModel(it, issues[it.id]) } }
     val listState = rememberLazyListState()
     val searchScrollThreshold = with(LocalDensity.current) { 12.dp.toPx() }
     val keepSearchVisible = searchFocused || query.isNotEmpty()
@@ -440,6 +477,7 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
         FlightFormScreen(
             ref = ref,
             editing = editing,
+            hasWarnings = issues[editing?.id].orEmpty().any { it.level == Connections.Level.WARNING },
             onSave = { f ->
                 if (editing == null) vm.addFlight(f) else vm.updateFlight(f)
                 showForm = false
@@ -457,6 +495,7 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     detail?.let { flight ->
         FlightDetailScreen(
             flight = flight,
+            issues = issues[flight.id].orEmpty(),
             onBack = { detail = null },
             onEdit = {
                 editing = flight
@@ -589,4 +628,33 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
             }
         }
     }
+}
+
+/** The error marker (red circle with a white cross) or ⚠️. */
+@Composable
+internal fun IssueMarker(level: Connections.Level, modifier: Modifier = Modifier, size: Dp = 20.dp) {
+    if (level == Connections.Level.ERROR) {
+        Icon(painterResource(R.drawable.ic_error_marker), contentDescription = "Error", tint = Color.Unspecified, modifier = modifier.size(size))
+    } else {
+        Text("\u26A0\uFE0F", modifier = modifier, fontSize = (size.value * 0.8f).sp)
+    }
+}
+
+/** One line about a flight problem, e.g. "Overlaps with Dec 24, 2023 · DL388 PVG → DTW." */
+internal fun issueText(i: Connections.Issue): String {
+    val gap = if (i.gapMinutes <= 0) "no time" else Format.duration(i.gapMinutes.toInt())
+    val speed = Format.speed(i.kmh)
+    val other = i.other?.let { (if (i.otherIsEarlier) "after " else "before ") + flightLabel(it) }.orEmpty()
+    val text = when (i.kind) {
+        Connections.Kind.FLIGHT_SPEED ->
+            if (i.gapMinutes <= 0) "Arrives no later than it departs."
+            else "Averages $speed: ${Format.distance(i.distanceKm)} in $gap."
+        Connections.Kind.OVERLAP -> "Overlaps with ${i.other?.let(::flightLabel).orEmpty()}."
+        Connections.Kind.TOO_FAST ->
+            "Connection $other: ${Format.distance(i.distanceKm)} from ${i.from} to ${i.to} in $gap would need $speed."
+        Connections.Kind.TOO_SHORT ->
+            if (i.distanceKm <= 0) "Only $gap to connect at ${i.from} ($other); allow at least ${Format.duration(i.neededMinutes)}."
+            else "Only $gap to get from ${i.from} to ${i.to} (${Format.distance(i.distanceKm)}, $other); with check-in it takes about ${Format.duration(i.neededMinutes)}."
+    }
+    return text
 }

@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Flight::class], version = 3, exportSchema = false)
+@Database(entities = [Flight::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun flightDao(): FlightDao
 
@@ -23,6 +23,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v4 (app 6001): times are stored in UTC. Existing local times stay in depHour/arrHour until the view model
+         * converts them with the airports' time zones (see FlightTimes.resolve), which needs the reference data.
+         * Also adds `confirmed`, the user's override of ⚠️ warnings.
+         */
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (column in listOf("depUtc", "arrUtc", "depUtcOffset", "arrUtcOffset")) {
+                    db.execSQL("ALTER TABLE flights ADD COLUMN $column INTEGER")
+                }
+                db.execSQL("ALTER TABLE flights ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -30,7 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "flybook.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

@@ -30,6 +30,9 @@ interface FlightDao {
     @Update
     suspend fun update(flight: Flight)
 
+    @Update
+    suspend fun updateAll(flights: List<Flight>)
+
     @Query("DELETE FROM flights WHERE id = :id")
     suspend fun delete(id: String)
 

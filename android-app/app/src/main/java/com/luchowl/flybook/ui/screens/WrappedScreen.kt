@@ -50,6 +50,7 @@ import com.luchowl.flybook.ui.ScreenTopBar
 import com.luchowl.flybook.util.Format
 import com.luchowl.flybook.util.OverallStats
 import com.luchowl.flybook.util.Stats
+import com.luchowl.flybook.util.Units
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -57,7 +58,7 @@ private data class WrappedSlide(val emoji: String, val title: String, val bigVal
 
 @Composable
 fun WrappedScreen(flights: List<Flight>, onClose: () -> Unit) {
-    val slides = remember(flights) { buildSlides(flights) }
+    val slides = remember(flights, Units.distance) { buildSlides(flights) }
     var index by remember { mutableIntStateOf(0) }
     val last = slides.lastIndex
 
@@ -205,7 +206,7 @@ private fun buildSlides(flights: List<Flight>): List<WrappedSlide> {
         "🌕",
         "To the Moon and Back",
         if (moons >= 0.1) "%.2f×".format(Locale.US, moons) else "%.1f%%".format(Locale.US, moons * 100),
-        if (moons >= 0.1) "trips to the Moon (384,400 km)" else "of the way to the Moon",
+        if (moons >= 0.1) "trips to the Moon (${Format.distance(384_400.0)})" else "of the way to the Moon",
     )
 
     // Time in the air

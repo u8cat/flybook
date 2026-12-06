@@ -60,6 +60,7 @@ import com.luchowl.flybook.ui.YearChip
 import com.luchowl.flybook.util.Achievement
 import com.luchowl.flybook.util.Format
 import com.luchowl.flybook.util.Stats
+import com.luchowl.flybook.util.Units
 import kotlin.math.roundToInt
 
 @Composable
@@ -122,7 +123,7 @@ fun DashboardScreen(vm: FlybookViewModel = viewModel()) {
     val monthly = remember(flights, selectedYear, yearToUse) {
         if (selectedYear == 0) Stats.monthlyCountsAll(flights) else Stats.monthlyCounts(flights, yearToUse)
     }
-    val achievements = remember(flights) { Stats.achievements(flights) }
+    val achievements = remember(flights, Units.distance) { Stats.achievements(flights) }
     val unlockedCount = achievements.count { it.unlocked }
 
     Scaffold(

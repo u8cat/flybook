@@ -236,6 +236,7 @@ private fun RankingDetailScreen(
 @Composable
 fun StatsScreen(vm: FlybookViewModel = viewModel()) {
     val flights by vm.flights.collectAsStateWithLifecycle()
+    val issues by vm.flightIssues.collectAsStateWithLifecycle()
 
     val aircraft = remember(flights) { Stats.topAircraft(flights) }
     val airlines = remember(flights) { Stats.topAirlines(flights) }
@@ -265,6 +266,7 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
     flightDetail?.let { f ->
         FlightDetailScreen(
             flight = f,
+            issues = issues[f.id].orEmpty(),
             onBack = { flightDetail = null },
             onDelete = {
                 vm.deleteFlight(f.id)

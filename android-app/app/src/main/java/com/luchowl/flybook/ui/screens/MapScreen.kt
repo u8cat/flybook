@@ -141,6 +141,7 @@ private object MapPrefs {
 fun MapScreen(vm: FlybookViewModel = viewModel()) {
     val flights by vm.flights.collectAsStateWithLifecycle()
     val ref by vm.refData.collectAsStateWithLifecycle()
+    val issues by vm.flightIssues.collectAsStateWithLifecycle()
     val routes = remember(flights, ref) { ref?.let { Stats.mapRoutes(flights, it) } ?: emptyList() }
     val loading = ref == null
 
@@ -214,7 +215,7 @@ fun MapScreen(vm: FlybookViewModel = viewModel()) {
                 }
             }
         }
-        detail?.let { FlightDetailScreen(flight = it, onBack = { detailId = null }) }
+        detail?.let { FlightDetailScreen(flight = it, issues = issues[it.id].orEmpty(), onBack = { detailId = null }) }
     }
 }
 

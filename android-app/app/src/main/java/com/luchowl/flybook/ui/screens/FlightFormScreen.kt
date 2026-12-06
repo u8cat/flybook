@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
@@ -47,10 +50,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.luchowl.flybook.data.Enricher
 import com.luchowl.flybook.data.Flight
+import com.luchowl.flybook.data.FlightTimes
 import com.luchowl.flybook.data.ReferenceData
 import com.luchowl.flybook.ui.ScreenTopBar
 import com.luchowl.flybook.util.Csv
 import com.luchowl.flybook.util.Format
+import com.luchowl.flybook.util.TimeMode
+import com.luchowl.flybook.util.Units
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -225,6 +231,7 @@ fun FlightFormScreen(
     editing: Flight?,
     onSave: (Flight) -> Unit,
     onCancel: () -> Unit,
+    hasWarnings: Boolean = false, // the flight shows ⚠️, which the user may confirm away
 ) {
     val context = LocalContext.current
     val today = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
@@ -241,10 +248,20 @@ fun FlightFormScreen(
     var seatType by remember { mutableStateOf(editing?.seatType ?: "") }
     var flightReason by remember { mutableStateOf(editing?.flightReason ?: "") }
     var notes by remember { mutableStateOf(editing?.notes ?: "") }
-    var depHour by remember { mutableStateOf(if ((editing?.depHour ?: -1) >= 0) "${editing!!.depHour}" else "") }
-    var depMin by remember { mutableStateOf(if ((editing?.depMinute ?: -1) >= 0) "${editing!!.depMinute}" else "") }
-    var arrHour by remember { mutableStateOf(if ((editing?.arrHour ?: -1) >= 0) "${editing!!.arrHour}" else "") }
-    var arrMin by remember { mutableStateOf(if ((editing?.arrMinute ?: -1) >= 0) "${editing!!.arrMinute}" else "") }
+    var confirmed by remember { mutableStateOf(editing?.confirmed ?: false) }
+    // Times are typed in the user's time mode, unless this flight's stored times can only be shown the other way: a
+    // UTC time whose airport offset is unknown, or a local time still waiting for its airport's time zone.
+    val timeInUtc = remember {
+        val inUtc = Units.time == TimeMode.UTC
+        val stored = editing?.let { listOfNotNull(FlightTimes.departure(it, inUtc), FlightTimes.arrival(it, inUtc)) }
+        stored?.firstOrNull { it.utc != inUtc }?.utc ?: inUtc
+    }
+    val initialDep = remember { editing?.let { FlightTimes.departure(it, timeInUtc) } }
+    val initialArr = remember { editing?.let { FlightTimes.arrival(it, timeInUtc) } }
+    var depHour by remember { mutableStateOf(initialDep?.hour?.toString() ?: "") }
+    var depMin by remember { mutableStateOf(initialDep?.minute?.toString() ?: "") }
+    var arrHour by remember { mutableStateOf(initialArr?.hour?.toString() ?: "") }
+    var arrMin by remember { mutableStateOf(initialArr?.minute?.toString() ?: "") }
 
     val airportOpts = remember(ref) { ref?.let { airportSuggestions(it) } ?: emptyList() }
     val airlineOpts = remember(ref) { ref?.let { airlineSuggestions(it) } ?: emptyList() }
@@ -267,6 +284,12 @@ fun FlightFormScreen(
         val airlineCode = Csv.extractCode(airline, 2) // airline IATA can be 2 chars (LH, AC, W6)
         val aircraftCode = Csv.extractCode(aircraft, 2)
         if (depCode.isBlank() || arrCode.isBlank()) return
+        val dh = depHour.trim().toIntOrNull()?.takeIf { it in 0..23 } ?: -1
+        val dm = depMin.trim().toIntOrNull()?.takeIf { it in 0..59 } ?: 0
+        val ah = arrHour.trim().toIntOrNull()?.takeIf { it in 0..23 } ?: -1
+        val am = arrMin.trim().toIntOrNull()?.takeIf { it in 0..59 } ?: 0
+        // UTC clocks become instants here; local clocks are converted by the enricher with the airports' time zones.
+        val (depUtc, arrUtc) = if (timeInUtc) FlightTimes.utcTimes(flightDate, dh, dm, ah, am) else null to null
 
         val flight = Flight(
             id = editing?.id ?: UUID.randomUUID().toString(),
@@ -284,10 +307,13 @@ fun FlightFormScreen(
             seatType = seatType,
             flightReason = flightReason,
             notes = notes.trim(),
-            depHour = depHour.toIntOrNull() ?: -1,
-            depMinute = depMin.toIntOrNull() ?: 0,
-            arrHour = arrHour.toIntOrNull() ?: -1,
-            arrMinute = arrMin.toIntOrNull() ?: 0,
+            depHour = if (timeInUtc) -1 else dh,
+            depMinute = if (timeInUtc) -1 else dm,
+            arrHour = if (timeInUtc) -1 else ah,
+            arrMinute = if (timeInUtc) -1 else am,
+            depUtc = depUtc,
+            arrUtc = arrUtc,
+            confirmed = confirmed,
         )
         onSave(flight)
     }
@@ -315,7 +341,7 @@ fun FlightFormScreen(
             OutlinedTextField(
                 value = dateLabel,
                 onValueChange = {},
-                label = { Text("Flight Date") },
+                label = { Text(if (timeInUtc) "Flight Date (UTC)" else "Flight Date") },
                 readOnly = true,
                 trailingIcon = { TextButton(onClick = { showDatePicker() }) { Text("Pick") } },
                 modifier = Modifier.fillMaxWidth(),
@@ -358,6 +384,11 @@ fun FlightFormScreen(
                 ChoiceField("Flight Reason", flightReason, { flightReason = it }, flightReasonOptions, Modifier.weight(1f))
             }
 
+            Text(
+                if (timeInUtc) "Times in UTC" else "Local times at each airport",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = depHour,
@@ -399,6 +430,25 @@ fun FlightFormScreen(
                 label = { Text("Notes") },
                 modifier = Modifier.fillMaxWidth().height(100.dp),
             )
+
+            if (hasWarnings || confirmed) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = confirmed, onValueChange = { confirmed = it }, role = Role.Checkbox),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = confirmed, onCheckedChange = null)
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text("Confirm data is accurate")
+                        Text(
+                            "Hides this flight's \u26A0\uFE0F warnings. Errors can't be hidden; fix the data instead.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
 
             Button(
                 onClick = { save() },

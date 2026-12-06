@@ -15,6 +15,8 @@ class FlightRepository(private val dao: FlightDao) {
 
     suspend fun update(flight: Flight) = dao.update(flight)
 
+    suspend fun updateAll(flights: List<Flight>) = dao.updateAll(flights)
+
     suspend fun delete(id: String) = dao.delete(id)
 
     suspend fun clear() = dao.clear()

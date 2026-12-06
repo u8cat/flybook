@@ -4,11 +4,16 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.Locale
 import kotlin.math.asin
+import kotlin.math.tan
+import kotlin.math.pow
+import kotlin.math.atan2
+import kotlin.math.atan
+import kotlin.math.abs
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -61,6 +66,59 @@ object Enricher {
         }
     }
 
+    /**
+     * Shortest distance in km between two points on the WGS-84 ellipsoid (geodesic, Vincenty's inverse formula:
+     * accurate to well under a metre). Falls back to [haversine] for nearly antipodal points, where it does not
+     * converge.
+     */
+    fun geodesicKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        if (lat1.isNaN() || lon1.isNaN() || lat2.isNaN() || lon2.isNaN()) return 0.0
+        val a = 6378137.0
+        val f = 1 / 298.257223563
+        val b = a * (1 - f)
+        val l = Math.toRadians(lon2 - lon1)
+        val u1 = atan((1 - f) * tan(Math.toRadians(lat1)))
+        val u2 = atan((1 - f) * tan(Math.toRadians(lat2)))
+        val sinU1 = sin(u1)
+        val cosU1 = cos(u1)
+        val sinU2 = sin(u2)
+        val cosU2 = cos(u2)
+        var lambda = l
+        repeat(200) {
+            val sinLambda = sin(lambda)
+            val cosLambda = cos(lambda)
+            val sinSigma = sqrt((cosU2 * sinLambda).pow(2) + (cosU1 * sinU2 - sinU1 * cosU2 * cosLambda).pow(2))
+            if (sinSigma == 0.0) return 0.0 // same point
+            val cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosLambda
+            val sigma = atan2(sinSigma, cosSigma)
+            val sinAlpha = cosU1 * cosU2 * sinLambda / sinSigma
+            val cos2Alpha = 1 - sinAlpha * sinAlpha
+            val cos2SigmaM = if (cos2Alpha != 0.0) cosSigma - 2 * sinU1 * sinU2 / cos2Alpha else 0.0 // along the equator
+            val c = f / 16 * cos2Alpha * (4 + f * (4 - 3 * cos2Alpha))
+            val previous = lambda
+            lambda = l + (1 - c) * f * sinAlpha *
+                (sigma + c * sinSigma * (cos2SigmaM + c * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)))
+            if (abs(lambda) > PI) return haversine(lat1, lon1, lat2, lon2)
+            if (abs(lambda - previous) < 1e-12) {
+                val uSq = cos2Alpha * (a * a - b * b) / (b * b)
+                val bigA = 1 + uSq / 16384 * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)))
+                val bigB = uSq / 1024 * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)))
+                val deltaSigma = bigB * sinSigma * (cos2SigmaM + bigB / 4 * (cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM) -
+                    bigB / 6 * cos2SigmaM * (-3 + 4 * sinSigma * sinSigma) * (-3 + 4 * cos2SigmaM * cos2SigmaM)))
+                return b * bigA * (sigma - deltaSigma) / 1000.0
+            }
+        }
+        return haversine(lat1, lon1, lat2, lon2)
+    }
+
+    /** The geodesic distance between two airports in km, rounded to the metre; null without both positions. */
+    fun airportDistanceKm(dep: Airport?, arr: Airport?): Double? {
+        if (dep == null || arr == null) return null
+        if ((dep.lat == 0.0 && dep.lon == 0.0) || (arr.lat == 0.0 && arr.lon == 0.0)) return null // unknown position
+        return Math.round(geodesicKm(dep.lat, dep.lon, arr.lat, arr.lon) * 1000) / 1000.0
+    }
+
+    /** Great-circle distance on a sphere (mean radius): the fallback of [geodesicKm]. */
     fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         if (lat1.isNaN() || lon1.isNaN() || lat2.isNaN() || lon2.isNaN()) return 0.0
         val dLat = Math.toRadians(lat2 - lat1)
@@ -93,8 +151,8 @@ object Enricher {
     fun durationMinutes(flightDate: Long, depHour: Int, depMinute: Int, arrHour: Int, arrMinute: Int,
                         dep: Airport?, arr: Airport?): Int {
         if (depHour !in 0..23 || arrHour !in 0..23 || depMinute !in 0..59 || arrMinute !in 0..59) return 0
-        val depZone = zoneOf(dep)
-        val arrZone = zoneOf(arr)
+        val depZone = FlightTimes.zoneOf(dep)
+        val arrZone = FlightTimes.zoneOf(arr)
         if (depZone != null && arrZone != null) {
             val date = LocalDate.ofInstant(Instant.ofEpochMilli(flightDate), ZoneOffset.UTC)
             val depInstant = ZonedDateTime.of(date, LocalTime.of(depHour, depMinute), depZone).toInstant()
@@ -107,14 +165,6 @@ object Enricher {
         val depMin = depHour * 60 + depMinute
         val arrMin = arrHour * 60 + arrMinute
         return if (arrMin >= depMin) arrMin - depMin else (24 * 60 - depMin) + arrMin
-    }
-
-    private fun zoneOf(a: Airport?): ZoneId? {
-        if (a == null) return null
-        if (a.tz.isNotEmpty()) {
-            try { return ZoneId.of(a.tz) } catch (e: Exception) { /* fall back to fixed offset */ }
-        }
-        return a.tzOffset?.let { ZoneOffset.ofTotalSeconds((it * 3600.0).roundToInt()) }
     }
 
     /**
@@ -133,6 +183,36 @@ object Enricher {
         } ?: ref.airlineByName(flight.airlineName)
     }
 
+    /**
+     * Only the derived values of [enrich]: converts kept local times to UTC where the airports' zones are now known,
+     * and recomputes duration and distance (e.g. after a reference data update or the v4 migration), leaving names
+     * and other fields alone.
+     */
+    fun refreshDerived(flight: Flight, ref: ReferenceData): Flight {
+        val dep = datedAirport(flight.departureIata.ifEmpty { flight.departureIcao }, flight.flightDate, ref)
+        val arr = datedAirport(flight.arrivalIata.ifEmpty { flight.arrivalIcao }, flight.flightDate, ref)
+        val timed = FlightTimes.resolve(flight, dep, arr)
+        return timed.copy(
+            durationMinutes = FlightTimes.minutesBetween(timed) ?: timed.durationMinutes,
+            distance = airportDistanceKm(dep, arr) ?: timed.distance,
+        )
+    }
+
+    private fun datedAirport(code: String, date: Long, ref: ReferenceData): Airport? =
+        ref.airportOn(code, date) ?: ref.airport(code)
+
+    /**
+     * Duration from the UTC times when both are known (they are the source of truth), else the stored or imported
+     * duration, else the local clocks (assuming one shared zone when a zone is unknown).
+     */
+    private fun durationOf(f: Flight, dep: Airport?, arr: Airport?): Int {
+        FlightTimes.minutesBetween(f)?.let { return it }
+        if (f.durationMinutes > 0) return f.durationMinutes
+        val d = FlightTimes.departure(f, inUtc = false) ?: return 0
+        val a = FlightTimes.arrival(f, inUtc = false) ?: return 0
+        return durationMinutes(f.flightDate, d.hour, d.minute, a.hour, a.minute, dep.takeIf { !d.utc }, arr.takeIf { !a.utc })
+    }
+
     fun enrich(flight: Flight, ref: ReferenceData): Flight {
         // Codes get reused, so names come only from an entry that clearly applied on the flight date (overriding the
         // often-outdated names in import files). Coordinates/timezone fall back to today's entry for the code.
@@ -142,29 +222,22 @@ object Enricher {
         val arrOn = ref.airportOn(arrCode, flight.flightDate)
         val dep = depOn ?: ref.airport(depCode)
         val arr = arrOn ?: ref.airport(arrCode)
+        val timed = FlightTimes.resolve(flight, dep, arr)
         val airline = airlineOn(flight, ref)
         val plane = ref.plane(flight.aircraftType.ifEmpty { flight.aircraftName })
             ?: ref.planeByName(flight.aircraftName)
         val a220 = cseriesToA220(flight.aircraftType, flight.aircraftName.ifEmpty { plane?.name.orEmpty() })
 
-        var distance = flight.distance
-        if (distance <= 0.0 && dep != null && arr != null) {
-            distance = haversine(dep.lat, dep.lon, arr.lat, arr.lon).roundToInt().toDouble()
-        }
+        // Distance follows from the airports (geodesic on WGS-84); a stored or imported value only without them.
+        val distance = airportDistanceKm(dep, arr) ?: flight.distance
 
-        var duration = flight.durationMinutes
-        if (duration <= 0 && flight.depHour >= 0 && flight.arrHour >= 0) {
-            duration = durationMinutes(
-                flight.flightDate, flight.depHour, flight.depMinute,
-                flight.arrHour, flight.arrMinute, dep, arr,
-            )
-        }
+        var duration = durationOf(timed, dep, arr)
         // Estimate from distance at ~800 km/h when no times are available
         if (duration <= 0 && distance > 0) {
             duration = (distance / 800.0 * 60.0).roundToInt()
         }
 
-        return flight.copy(
+        return timed.copy(
             departureIata = if (flight.departureIata.isEmpty()) dep?.iata ?: flight.departureIata else flight.departureIata,
             departureIcao = if (flight.departureIcao.isEmpty()) dep?.icao ?: flight.departureIcao else flight.departureIcao,
             departureName = depOn?.name ?: flight.departureName,

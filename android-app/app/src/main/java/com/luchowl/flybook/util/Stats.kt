@@ -1,6 +1,7 @@
 package com.luchowl.flybook.util
 
 import com.luchowl.flybook.data.Flight
+import com.luchowl.flybook.data.FlightTimes
 import com.luchowl.flybook.data.ReferenceData
 import com.luchowl.flybook.util.Format
 
@@ -179,11 +180,14 @@ object Stats {
 
     fun longestFlight(flights: List<Flight>): Flight? = flights.maxByOrNull { it.distance }
 
-    fun earlyFlightList(flights: List<Flight>): List<Flight> = flights.filter { it.depHour in 0..7 }
+    /** Local hour of departure, -1 if unknown. Early/night statistics are about the clock at the airport. */
+    private fun localHour(f: Flight): Int = FlightTimes.localDepartureHour(f) ?: -1
+
+    fun earlyFlightList(flights: List<Flight>): List<Flight> = flights.filter { localHour(it) in 0..7 }
 
     fun earlyFlights(flights: List<Flight>): Int = earlyFlightList(flights).size
 
-    fun nightFlightList(flights: List<Flight>): List<Flight> = flights.filter { it.depHour >= 22 }
+    fun nightFlightList(flights: List<Flight>): List<Flight> = flights.filter { localHour(it) >= 22 }
 
     fun nightFlights(flights: List<Flight>): Int = nightFlightList(flights).size
 
@@ -284,17 +288,17 @@ object Stats {
         list += ach("milestone10", "Sky Veteran", "🔟", "Log 10+ flights", s.totalFlights, 10, "${s.totalFlights} flights")
         list += ach("milestone25", "Seasoned Flyer", "🥈", "Log 25+ flights", s.totalFlights, 25, "${s.totalFlights} flights")
         list += ach("milestone50", "Milestone Maker", "🌟", "Log your 50th flight", s.totalFlights, 50, "${s.totalFlights} flights")
-        list += ach("dist10k", "Voyager", "📏", "Fly 10,000+ km", s.totalDistanceKm.toInt(), 10000, Format.distance(s.totalDistanceKm))
-        list += ach("dist40k", "Circumnavigator", "🔄", "Fly 40,000+ km", s.totalDistanceKm.toInt(), 40000, Format.distance(s.totalDistanceKm))
-        list += ach("dist100k", "Lunar Leap", "🚀", "Fly 100,000+ km", s.totalDistanceKm.toInt(), 100000, Format.distance(s.totalDistanceKm))
+        list += ach("dist10k", "Voyager", "📏", "Fly ${Format.distance(10_000.0, plus = true)}", s.totalDistanceKm.toInt(), 10000, Format.distance(s.totalDistanceKm))
+        list += ach("dist40k", "Circumnavigator", "🔄", "Fly ${Format.distance(40_000.0, plus = true)}", s.totalDistanceKm.toInt(), 40000, Format.distance(s.totalDistanceKm))
+        list += ach("dist100k", "Lunar Leap", "🚀", "Fly ${Format.distance(100_000.0, plus = true)}", s.totalDistanceKm.toInt(), 100000, Format.distance(s.totalDistanceKm))
         list += ach("airlines5", "Airline Explorer", "🧑‍✈️", "Fly 5+ airlines", airlines, 5, "$airlines airlines")
         list += ach("countries5", "Intl Traveler", "🌍", "Visit 5+ countries", countries, 5, "$countries countries")
         list += ach("countries10", "Global Citizen", "🌐", "Visit 10+ countries", countries, 10, "$countries countries")
         list += ach("airports15", "Jet Setter", "🗺️", "Fly to 15+ airports", s.uniqueAirports, 15, "${s.uniqueAirports} airports")
 
         // Fun / lifestyle badges
-        val early = all.count { it.depHour in 0..7 }
-        val night = all.count { it.depHour >= 22 }
+        val early = all.count { localHour(it) in 0..7 }
+        val night = all.count { localHour(it) >= 22 }
         val wideBody = wideBodyCount(all)
         val distinctAircraft = topAircraft(all).size
         val distinctRoutes = topRoutes(all).size
@@ -324,12 +328,12 @@ object Stats {
         val distinctYears = all.map { Format.year(it.flightDate) }.toSet().size
         val totalHours = s.totalDurationMinutes / 60
         val longestDist = longest?.distance ?: 0.0
-        val redEye = all.count { it.depHour in 0..3 }
+        val redEye = all.count { localHour(it) in 0..3 }
         val maxFlightsInDay = all.groupBy { Format.iso(it.flightDate) }.values.maxOfOrNull { it.size } ?: 0
         list += ach("yearround", "Year-Round Flyer", "📆", "Fly in all 12 months of a year", maxMonthsInYear, 12, "$maxMonthsInYear/12 months")
         list += ach("years3", "Time Traveler", "⏰", "Log flights in 3+ different years", distinctYears, 3, "$distinctYears years")
         list += ach("hours100", "Marathon Man", "⏱️", "Spend 100+ hours in the air", totalHours, 100, Format.duration(s.totalDurationMinutes))
-        list += ach("longest5k", "Sky-High", "🗻", "Fly a single flight of 5,000+ km", longestDist.toInt(), 5000, longest?.let { Format.distance(it.distance) } ?: "—")
+        list += ach("longest5k", "Sky-High", "🗻", "Fly a single flight of ${Format.distance(5_000.0, plus = true)}", longestDist.toInt(), 5000, longest?.let { Format.distance(it.distance) } ?: "—")
         list += ach("route10", "Round Tripper", "🔄", "Fly the same route 10+ times", maxRouteCount, 10, "best route ×$maxRouteCount")
         list += ach("airports30", "Airport Hopper", "🚪", "Fly to 30+ airports", s.uniqueAirports, 30, "${s.uniqueAirports} airports")
         list += ach("redeye3", "Red-Eye Rider", "🌃", "Take 3+ flights departing between midnight and 4am", redEye, 3, "$redEye red-eye flights")

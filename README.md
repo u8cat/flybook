@@ -21,13 +21,15 @@
 ## Features
 
 - **Log flights** — capture date, flight number, airline, departure/arrival airports, aircraft, registration, seat, seat type, cabin class, flight reason, times, distance, and notes.
-- **Smart auto-enrichment** — enter just the airport IATA/ICAO codes and airline, and Flybook fills in the rest from bundled reference data: airport names, cities, countries, airline names, aircraft names, and even computes great-circle distance and estimated duration.
+- **Smart auto-enrichment** — enter just the airport IATA/ICAO codes and airline, and Flybook fills in the rest from bundled reference data: airport names, cities, countries, airline names, aircraft names, and even computes the distance (geodesic on the WGS-84 ellipsoid) and estimated duration.
 - **Dashboard** — at-a-glance stats (flights, distance, time in air, airlines, countries, airports) plus a monthly activity chart and a collection of unlockable achievements.
 - **Your Flight Story** — a "wrapped"-style review of your flying history.
 - **3D globe** — every route drawn as a great-circle arc on an interactive, fully offline globe (Natural Earth outlines bundled in the app). Spin, pinch or double-tap to zoom right into a cluster of airports, tap an airport to list the flights that used it.
 - **Flight map** — optional 2D map (osmdroid) with multiple base styles (Standard, Satellite, Terrain, Minimal, Dark), geodesic route lines, and color customization.
+- **Data checks** — My Flights marks impossible data (overlapping flights, connections or flight speeds no aircraft or traveller could manage) with an error marker, and doubtful connections or speeds with ⚠️, which you can confirm as accurate.
 - **Stats & rankings** — drill into most-flown aircraft, airlines, routes, airports, tail registrations, seats, and countries, with averages, longest haul, and more highlights.
-- **Import / Export** — export your logbook as CSV or JSON, or import an existing CSV using the my.flightradar24.com export format (also compatible with Flybook's own export).
+- **Units & time zones** — show distances in kilometres, miles or nautical miles, speeds in km/h, mph or knots, and dates and times in local time (with each airport's UTC offset) or UTC; lists and statistics follow. Times are always stored in UTC.
+- **Import / Export** — export your logbook as CSV (times in UTC) or JSON, or import an existing CSV using the my.flightradar24.com export format (also compatible with Flybook's own export), choosing whether its times are local or UTC. Adding a file merges flights you already have; when details differ, you choose to keep the existing entry, override it, keep both, or compare field by field.
 - **Fully offline & private** — all data is stored locally on-device (Room database). No account, no cloud, no tracking.
 
 ## Screenshots
