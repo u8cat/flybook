@@ -264,6 +264,87 @@ class CsvEnricherTest {
     }
 
     @Test
+    fun parseFlightdiary_placeholdersForMissingAirlineAndAircraft() {
+        val csv = "\nDate,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id\n" +
+                "2024-03-01,W61234,Tirana / Tirana Intl (TIA/LATI),Lyon / Lyon Saint-Exupery (LYS/LFLL),10:55:00,13:20:00,02:25:00,Wizz Air (W6/WZZ),Airbus A321neo (A21N),,12A,1,1,1,,1,2,3,4\n" +
+                "2024-03-02,,Lyon / Lyon Saint-Exupery (LYS/LFLL),Tirana / Tirana Intl (TIA/LATI),09:00:00,11:10:00,02:10:00, (/), (),,,0,1,4,,2,1,0,0\n"
+        val flights = Csv.parseFlights(csv)
+        assertEquals(2, flights.size)
+
+        val missing = flights[1]
+        assertEquals("", missing.airlineIata)
+        assertEquals("", missing.airlineName)
+        assertEquals("", missing.aircraftType)
+        assertEquals("", missing.aircraftName)
+
+        val enriched = flights.map { Enricher.enrich(it, ref()) }
+        assertEquals("", enriched[1].airlineName)
+        assertEquals("", enriched[1].aircraftName)
+        assertEquals(listOf("Wizz Air"), Stats.topAirlines(enriched).map { it.label })
+        assertEquals(listOf("Airbus A321neo"), Stats.topAircraft(enriched).map { it.label })
+    }
+
+    @Test
+    fun midnight_isARealTime_notMissing() {
+        // FR24 won't accept 00:00 (users enter 00:01 instead); Flybook must keep 00:00 as a real time.
+        val csv = "Date,Flight number,From,To,Dep time,Arr time,Airline,Aircraft\n" +
+                "2024-03-01,W61234,Tirana (TIA/LATI),Lyon (LYS/LFLL),00:00:00,02:25:00,Wizz Air (W6/WZZ),Airbus A321neo (A21N)\n" +
+                "2024-03-02,W61235,Tirana (TIA/LATI),Lyon (LYS/LFLL),21:35:00,00:00:00,Wizz Air (W6/WZZ),Airbus A321neo (A21N)\n"
+        val (depMidnight, arrMidnight) = Csv.parseFlights(csv).map { Enricher.enrich(it, ref()) }
+        assertEquals(0, depMidnight.depHour)
+        assertEquals(0, depMidnight.depMinute)
+        assertEquals(0, arrMidnight.arrHour)
+        assertEquals(0, arrMidnight.arrMinute)
+        assertEquals("00:00", Format.time(depMidnight.depHour, depMidnight.depMinute))
+        assertEquals(145, depMidnight.durationMinutes)
+        assertEquals(145, arrMidnight.durationMinutes) // arrives at midnight the next day
+
+        val (depAgain, arrAgain) = Csv.parseFlights(Csv.serialize(listOf(depMidnight, arrMidnight)))
+        assertEquals(0 to 0, depAgain.depHour to depAgain.depMinute)
+        assertEquals(0 to 0, arrAgain.arrHour to arrAgain.arrMinute)
+    }
+
+    @Test
+    fun normalizeSeatTypeReasonAndClass_mapFlightradar24Codes() {
+        assertEquals(listOf("", "Window", "Middle", "Aisle"), listOf("0", "1", "2", "3").map(Enricher::normalizeSeatType))
+        assertEquals(listOf("Window", "Aisle", ""), listOf("W", "aisle", "").map(Enricher::normalizeSeatType))
+        assertEquals(listOf("", "Leisure", "Business", "Crew", "Other"),
+            listOf("0", "1", "2", "3", "4").map(Enricher::normalizeFlightReason))
+        assertEquals(listOf("Leisure", "Crew"), listOf("leisure", "C").map(Enricher::normalizeFlightReason))
+        assertEquals(listOf("Business", "First", "Premium Economy", "Private"),
+            listOf("2", "3", "4", "5").map(Enricher::normalizeCabinClass))
+    }
+
+    @Test
+    fun parseFlightdiary_seatTypeClassAndReason() {
+        val csv = "Date,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id\n" +
+                "2024-03-01,W61234,Tirana / Tirana Intl (TIA/LATI),Lyon / Lyon Saint-Exupery (LYS/LFLL),10:55:00,13:20:00,02:25:00,Wizz Air (W6/WZZ),Airbus A321neo (A21N),,3C,3,2,3,,1,2,3,4\n" +
+                "2024-03-02,W61235,Lyon / Lyon Saint-Exupery (LYS/LFLL),Tirana / Tirana Intl (TIA/LATI),09:00:00,11:10:00,02:10:00,Wizz Air (W6/WZZ),Airbus A321neo (A21N),,,0,1,0,,2,1,3,4\n"
+        val (set, unset) = Csv.parseFlights(csv).map { Enricher.enrich(it, ref()) }
+        assertEquals("Aisle", set.seatType)
+        assertEquals("Business", set.cabinClass)
+        assertEquals("Crew", set.flightReason)
+        assertEquals("", unset.seatType)
+        assertEquals("Economy", unset.cabinClass)
+        assertEquals("", unset.flightReason)
+    }
+
+    @Test
+    fun csvExportImport_roundTrip_preservesSeatTypeAndReason() {
+        val original = Flight(
+            id = "1",
+            flightDate = Format.parseIso("2026-09-01")!!,
+            departureIata = "LYS",
+            arrivalIata = "TIA",
+            seatType = "Window",
+            flightReason = "Business",
+        )
+        val parsed = Csv.parseFlights(Csv.serialize(listOf(original))).single()
+        assertEquals("Window", parsed.seatType)
+        assertEquals("Business", parsed.flightReason)
+    }
+
+    @Test
     fun enrich_cseries_becomesA220() {
         val ref = ReferenceData(
             mapOf(

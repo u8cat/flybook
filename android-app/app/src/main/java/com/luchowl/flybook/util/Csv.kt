@@ -11,7 +11,7 @@ object Csv {
 
     fun serialize(flights: List<Flight>): String {
         val sb = StringBuilder()
-        sb.appendLine("Flight Date,Flight Number,Airline,From,To,Aircraft,Seat,Class,Notes,Distance,Registration,Dep Time,Arr Time")
+        sb.appendLine("Flight Date,Flight Number,Airline,From,To,Aircraft,Seat,Class,Notes,Distance,Registration,Dep Time,Arr Time,Seat Type,Flight Reason")
         for (f in flights) {
             val row = listOf(
                 Format.iso(f.flightDate),
@@ -27,6 +27,8 @@ object Csv {
                 f.registration,
                 hhmm(f.depHour, f.depMinute),
                 hhmm(f.arrHour, f.arrMinute),
+                f.seatType,
+                f.flightReason,
             )
             sb.appendLine(row.joinToString(",") { field(it) })
         }
@@ -100,6 +102,8 @@ object Csv {
             sb.append(",\"aircraftType\":\"").append(esc(f.aircraftType)).append("\"")
             sb.append(",\"seatNumber\":\"").append(esc(f.seatNumber)).append("\"")
             sb.append(",\"cabinClass\":\"").append(esc(f.cabinClass)).append("\"")
+            sb.append(",\"seatType\":\"").append(esc(f.seatType)).append("\"")
+            sb.append(",\"flightReason\":\"").append(esc(f.flightReason)).append("\"")
             sb.append(",\"notes\":\"").append(esc(f.notes)).append("\"")
             sb.append(",\"distance\":").append(f.distance)
             sb.append("}")
@@ -190,6 +194,10 @@ object Csv {
         return null
     }
 
+    /** Flightradar24 exports a missing airline as "(/)" and a missing aircraft as "()". */
+    private fun missingIfPlaceholder(value: String): String =
+        if (value.any { it.isLetterOrDigit() }) value else ""
+
     private val HEADER_ALIASES = mapOf(
         "date" to "date",
         "flight date" to "date",
@@ -210,6 +218,9 @@ object Csv {
         "class" to "cabinClass",
         "cabin class" to "cabinClass",
         "flight class" to "cabinClass",
+        "seat type" to "seatType",
+        "flight reason" to "flightReason",
+        "reason" to "flightReason",
         "notes" to "notes",
         "note" to "notes",
         "distance" to "distance",
@@ -247,6 +258,8 @@ object Csv {
         var colDepTime = -1
         var colArrTime = -1
         var colRegistration = -1
+        var colSeatType = -1
+        var colReason = -1
 
         // Detect header row
         if (rows[0].any { HEADER_ALIASES.containsKey(it.trim().lowercase()) }) {
@@ -269,6 +282,8 @@ object Csv {
             colDepTime = col("depTime")
             colArrTime = col("arrTime")
             colRegistration = col("registration")
+            colSeatType = col("seatType")
+            colReason = col("flightReason")
         }
 
         val out = mutableListOf<Flight>()
@@ -280,8 +295,8 @@ object Csv {
             val dep = extractCode(get(colFrom))
             val arr = extractCode(get(colTo))
             if (dep.isEmpty() || arr.isEmpty()) continue
-            val airlineRaw = get(colAirline)
-            val aircraftRaw = get(colAircraft)
+            val airlineRaw = missingIfPlaceholder(get(colAirline))
+            val aircraftRaw = missingIfPlaceholder(get(colAircraft))
             val airlineCode = extractCode(airlineRaw, 2) // airline IATA can be 2 chars (AC, W6)
             val aircraftCode = extractCode(aircraftRaw, 2)
             val durationMinutes = if (colDuration >= 0) parseDurationMinutes(get(colDuration)) else 0
@@ -300,6 +315,8 @@ object Csv {
                 registration = get(colRegistration),
                 seatNumber = get(colSeat),
                 cabinClass = get(colClass),
+                seatType = get(colSeatType),
+                flightReason = get(colReason),
                 notes = get(colNotes),
                 distance = get(colDistance).toDoubleOrNull() ?: 0.0,
                 durationMinutes = durationMinutes,

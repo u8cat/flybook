@@ -140,6 +140,43 @@ internal fun rankedSuggestions(suggestions: List<String>, query: String, max: In
 
 private const val MAX_SUGGESTIONS = 8
 
+/** Read-only dropdown over a fixed set of values; "—" clears the field. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChoiceField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    options: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            singleLine = true,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf("") + options).forEach { opt ->
+                DropdownMenuItem(
+                    text = {
+                        if (opt.isEmpty()) Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant) else Text(opt)
+                    },
+                    onClick = {
+                        onChange(opt)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
 private fun airportSuggestions(ref: ReferenceData): List<String> =
     ref.airports.values
         .map { a -> a to a.iata.ifEmpty { a.icao } }
@@ -171,7 +208,9 @@ private fun planeSuggestions(ref: ReferenceData): List<String> =
         .distinctBy { (_, code) -> code }
         .map { (p, code) -> "$code · ${p.name}" }
 
-private val cabinClassOptions = listOf("Economy", "Premium Economy", "Business", "First")
+private val cabinClassOptions = listOf("Economy", "Premium Economy", "Business", "First", "Private")
+private val seatTypeOptions = listOf("Window", "Middle", "Aisle")
+private val flightReasonOptions = listOf("Leisure", "Business", "Crew", "Other")
 
 private fun utcDateMillis(y: Int, m: Int, d: Int): Long =
     Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
@@ -199,6 +238,8 @@ fun FlightFormScreen(
     var registration by remember { mutableStateOf(editing?.registration ?: "") }
     var seat by remember { mutableStateOf(editing?.seatNumber ?: "") }
     var cabinClass by remember { mutableStateOf(editing?.cabinClass ?: "") }
+    var seatType by remember { mutableStateOf(editing?.seatType ?: "") }
+    var flightReason by remember { mutableStateOf(editing?.flightReason ?: "") }
     var notes by remember { mutableStateOf(editing?.notes ?: "") }
     var depHour by remember { mutableStateOf(if ((editing?.depHour ?: -1) >= 0) "${editing!!.depHour}" else "") }
     var depMin by remember { mutableStateOf(if ((editing?.depMinute ?: -1) >= 0) "${editing!!.depMinute}" else "") }
@@ -240,6 +281,8 @@ fun FlightFormScreen(
             registration = registration.trim().uppercase(),
             seatNumber = seat.trim(),
             cabinClass = cabinClass.trim(),
+            seatType = seatType,
+            flightReason = flightReason,
             notes = notes.trim(),
             depHour = depHour.toIntOrNull() ?: -1,
             depMinute = depMin.toIntOrNull() ?: 0,
@@ -309,6 +352,11 @@ fun FlightFormScreen(
             }
 
             AutoCompleteField("Class", cabinClass, { cabinClass = Enricher.normalizeCabinClass(it) }, cabinClassOptions)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChoiceField("Seat Type", seatType, { seatType = it }, seatTypeOptions, Modifier.weight(1f))
+                ChoiceField("Flight Reason", flightReason, { flightReason = it }, flightReasonOptions, Modifier.weight(1f))
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(

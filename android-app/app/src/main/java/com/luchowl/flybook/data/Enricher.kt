@@ -28,9 +28,35 @@ object Enricher {
         if (v.isEmpty()) return ""
         return when (v.uppercase(Locale.ROOT)) {
             "0", "1", "Y", "M", "ECON", "ECO", "ECONOMY", "TOURIST", "COACH" -> "Economy"
-            "B", "C", "J", "R", "BIZ", "BUSINESS", "CLUB", "PREMIER" -> "Business"
-            "F", "FIRST", "SUITE" -> "First"
-            "PE", "PY", "W", "PREMIUM", "PREMIUM ECONOMY", "PREMIUM Y" -> "Premium Economy"
+            "2", "B", "C", "J", "R", "BIZ", "BUSINESS", "CLUB", "PREMIER" -> "Business"
+            "3", "F", "FIRST", "SUITE" -> "First"
+            "4", "PE", "PY", "W", "PREMIUM", "PREMIUM ECONOMY", "PREMIUM Y", "ECONOMY+" -> "Premium Economy"
+            "5", "PRIVATE" -> "Private"
+            else -> v
+        }
+    }
+
+    /** Flightradar24 codes 1/2/3 (0 = not set), OpenFlights W/M/A, or the names themselves. */
+    fun normalizeSeatType(raw: String): String {
+        val v = raw.trim()
+        return when (v.uppercase(Locale.ROOT)) {
+            "", "0" -> ""
+            "1", "W", "WINDOW" -> "Window"
+            "2", "M", "MIDDLE" -> "Middle"
+            "3", "A", "AISLE" -> "Aisle"
+            else -> v
+        }
+    }
+
+    /** Flightradar24 codes 1/2/3/4 (0 = not set), OpenFlights L/B/C/O, or the names themselves. */
+    fun normalizeFlightReason(raw: String): String {
+        val v = raw.trim()
+        return when (v.uppercase(Locale.ROOT)) {
+            "", "0" -> ""
+            "1", "L", "LEISURE" -> "Leisure"
+            "2", "B", "BUSINESS" -> "Business"
+            "3", "C", "CREW" -> "Crew"
+            "4", "O", "OTHER" -> "Other"
             else -> v
         }
     }
@@ -132,6 +158,8 @@ object Enricher {
             aircraftType = a220?.second ?: flight.aircraftType,
             aircraftName = a220?.first ?: plane?.name ?: flight.aircraftName,
             cabinClass = normalizeCabinClass(flight.cabinClass),
+            seatType = normalizeSeatType(flight.seatType),
+            flightReason = normalizeFlightReason(flight.flightReason),
             distance = distance,
             durationMinutes = duration,
         )

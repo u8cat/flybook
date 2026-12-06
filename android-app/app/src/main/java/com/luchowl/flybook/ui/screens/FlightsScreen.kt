@@ -351,7 +351,9 @@ internal fun FlightDetailScreen(
                     DetailRow("Duration", Format.duration(flight.durationMinutes))
                     DetailRow("Distance", Format.distance(flight.distance))
                     DetailRow("Seat", flight.seatNumber)
+                    DetailRow("Seat Type", flight.seatType)
                     DetailRow("Class", flight.cabinClass)
+                    DetailRow("Reason", flight.flightReason)
                     if (flight.notes.isNotBlank()) {
                         DetailRow("Notes", flight.notes)
                     }

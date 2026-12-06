@@ -26,6 +26,8 @@ data class Flight(
     val registration: String = "",
     val seatNumber: String = "",
     val cabinClass: String = "",
+    val seatType: String = "",     // "Window" / "Middle" / "Aisle" (added in DB v3)
+    val flightReason: String = "", // "Leisure" / "Business" / "Crew" / "Other" (added in DB v3)
     val notes: String = "",
     val depHour: Int = -1,
     val depMinute: Int = -1,
