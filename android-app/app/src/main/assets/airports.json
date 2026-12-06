@@ -37913,9 +37913,9 @@
     "latitude": -64.2382965088,
     "longitude": -56.6307983398,
     "altitude": 760,
-    "timezone": 12.0,
+    "timezone": -3.0,
     "dst": "U",
-    "tzDatabase": "Antarctica/South_Pole",
+    "tzDatabase": "America/Argentina/Ushuaia",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -40457,9 +40457,9 @@
     "latitude": -62.1907997131,
     "longitude": -58.9866981506,
     "altitude": 147,
-    "timezone": 12.0,
+    "timezone": -3.0,
     "dst": "U",
-    "tzDatabase": "Antarctica/South_Pole",
+    "tzDatabase": "Antarctica/Palmer",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -83979,7 +83979,7 @@
     "altitude": 60,
     "timezone": -10.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Tahiti",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -89721,9 +89721,9 @@
     "latitude": 42.88958,
     "longitude": 73.602004,
     "altitude": 0,
-    "timezone": 6.0,
+    "timezone": 5.0,
     "dst": "U",
-    "tzDatabase": "Asia/Bishkek",
+    "tzDatabase": "Asia/Almaty",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -90921,9 +90921,9 @@
     "latitude": -66.690833,
     "longitude": 111.523611,
     "altitude": 2529,
-    "timezone": 12.0,
+    "timezone": 8.0,
     "dst": "U",
-    "tzDatabase": "Antarctica/South_Pole",
+    "tzDatabase": "Antarctica/Casey",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -91881,9 +91881,9 @@
     "latitude": 19.282100677490234,
     "longitude": 166.63600158691406,
     "altitude": 14,
-    "timezone": -10.0,
+    "timezone": 12.0,
     "dst": "U",
-    "tzDatabase": "Pacific/Johnston",
+    "tzDatabase": "Pacific/Wake",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -93769,9 +93769,9 @@
     "latitude": 3.488334,
     "longitude": 72.862989,
     "altitude": 0,
-    "timezone": -3.0,
+    "timezone": 5.0,
     "dst": "N",
-    "tzDatabase": "America/Sao_Paulo",
+    "tzDatabase": "Indian/Maldives",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -101481,9 +101481,9 @@
     "latitude": 33.38090133666992,
     "longitude": -84.8010025024414,
     "altitude": 960,
-    "timezone": 0.0,
+    "timezone": -5.0,
     "dst": "N",
-    "tzDatabase": "Africa/Bamako",
+    "tzDatabase": "America/New_York",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -102409,9 +102409,9 @@
     "latitude": -67.5675,
     "longitude": -68.1274027778,
     "altitude": 9,
-    "timezone": 12.0,
+    "timezone": -3.0,
     "dst": "U",
-    "tzDatabase": "Antarctica/South_Pole",
+    "tzDatabase": "Antarctica/Rothera",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -107083,7 +107083,7 @@
     "altitude": 214,
     "timezone": 7.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -107099,7 +107099,7 @@
     "altitude": 30,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Makassar",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108027,7 +108027,7 @@
     "altitude": 112,
     "timezone": 7.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108185,9 +108185,9 @@
     "latitude": 44.6161003112793,
     "longitude": -65.76190185546875,
     "altitude": 105,
-    "timezone": 1.0,
+    "timezone": -4.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "America/Halifax",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108251,7 +108251,7 @@
     "altitude": 476,
     "timezone": 9.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Seoul",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108523,7 +108523,7 @@
     "altitude": 20,
     "timezone": 0.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/London",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108635,7 +108635,7 @@
     "altitude": 1234,
     "timezone": -5.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Guayaquil",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108651,7 +108651,7 @@
     "altitude": 692,
     "timezone": -3.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Sao_Paulo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108667,7 +108667,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108683,7 +108683,7 @@
     "altitude": 70,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Atlantic/Faeroe",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108699,7 +108699,7 @@
     "altitude": 305,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Atlantic/Faeroe",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108715,7 +108715,7 @@
     "altitude": 77,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Atlantic/Faeroe",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108795,7 +108795,7 @@
     "altitude": 8365,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108811,7 +108811,7 @@
     "altitude": 2347,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108875,7 +108875,7 @@
     "altitude": 7,
     "timezone": 8.5,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Pyongyang",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -108891,7 +108891,7 @@
     "altitude": 4778,
     "timezone": 5.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Tbilisi",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109051,7 +109051,7 @@
     "altitude": 3900,
     "timezone": 10.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109067,7 +109067,7 @@
     "altitude": 4200,
     "timezone": 10.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109083,7 +109083,7 @@
     "altitude": 5100,
     "timezone": 10.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109099,7 +109099,7 @@
     "altitude": 3700,
     "timezone": 10.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109275,7 +109275,7 @@
     "altitude": 4296,
     "timezone": -7.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109915,7 +109915,7 @@
     "altitude": 0,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Copenhagen",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -109995,7 +109995,7 @@
     "altitude": 4020,
     "timezone": 3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Kampala",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -110011,7 +110011,7 @@
     "altitude": 3743,
     "timezone": 3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Kampala",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -110635,7 +110635,7 @@
     "altitude": 6,
     "timezone": 5.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Indian/Maldives",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -110763,7 +110763,7 @@
     "altitude": 0,
     "timezone": 12.0,
     "dst": "O",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Fiji",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111227,7 +111227,7 @@
     "altitude": 200,
     "timezone": -6.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Managua",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111259,7 +111259,7 @@
     "altitude": 3081,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111291,7 +111291,7 @@
     "altitude": 1483,
     "timezone": 8.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111419,7 +111419,7 @@
     "altitude": 1060,
     "timezone": -6.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Winnipeg",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111451,7 +111451,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Manila",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -111483,7 +111483,7 @@
     "altitude": 121,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -114667,7 +114667,7 @@
     "altitude": 670,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "America/Cordoba",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -115291,7 +115291,7 @@
     "altitude": 761,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Kiev",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -115563,7 +115563,7 @@
     "altitude": 1574,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Tashkent",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -115771,7 +115771,7 @@
     "altitude": 300,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Calcutta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -115835,7 +115835,7 @@
     "altitude": 1558,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Calcutta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -115963,7 +115963,7 @@
     "altitude": 673,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Moscow",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -116571,7 +116571,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -116587,7 +116587,7 @@
     "altitude": 141,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Pyongyang",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -116603,7 +116603,7 @@
     "altitude": 2945,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -116795,7 +116795,7 @@
     "altitude": 0,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117259,7 +117259,7 @@
     "altitude": 0,
     "timezone": 2.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Kiev",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117611,7 +117611,7 @@
     "altitude": 457,
     "timezone": 13.0,
     "dst": "Z",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Auckland",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117643,7 +117643,7 @@
     "altitude": 732,
     "timezone": -3.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Sao_Paulo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117771,7 +117771,7 @@
     "altitude": 2133,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Los_Angeles",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117787,7 +117787,7 @@
     "altitude": 3140,
     "timezone": 2.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Gaborone",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117819,7 +117819,7 @@
     "altitude": 2,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -117835,7 +117835,7 @@
     "altitude": 15,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118009,9 +118009,9 @@
     "latitude": 47.512346,
     "longitude": -120.488691,
     "altitude": 860,
-    "timezone": 9.0,
+    "timezone": -8.0,
     "dst": "U",
-    "tzDatabase": "Asia/Jayapura",
+    "tzDatabase": "America/Los_Angeles",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118027,7 +118027,7 @@
     "altitude": 120,
     "timezone": -5.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/New_York",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118043,7 +118043,7 @@
     "altitude": 68,
     "timezone": 0.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Atlantic/Faeroe",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118107,7 +118107,7 @@
     "altitude": 1050,
     "timezone": -3.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Sao_Paulo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118443,7 +118443,7 @@
     "altitude": 109,
     "timezone": 11.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Sakhalin",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118635,7 +118635,7 @@
     "altitude": 1444,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118715,7 +118715,7 @@
     "altitude": 82,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Malabo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118747,7 +118747,7 @@
     "altitude": 1073,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Brazzaville",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -118763,7 +118763,7 @@
     "altitude": 0,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119035,7 +119035,7 @@
     "altitude": 50,
     "timezone": -7.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119051,7 +119051,7 @@
     "altitude": 84,
     "timezone": -6.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Managua",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119115,7 +119115,7 @@
     "altitude": 32,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119131,7 +119131,7 @@
     "altitude": 17,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119147,7 +119147,7 @@
     "altitude": 18,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119163,7 +119163,7 @@
     "altitude": 152,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119179,7 +119179,7 @@
     "altitude": 52,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119195,7 +119195,7 @@
     "altitude": 69,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119211,7 +119211,7 @@
     "altitude": 38,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119227,7 +119227,7 @@
     "altitude": 24,
     "timezone": -4.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Thule",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119243,7 +119243,7 @@
     "altitude": 102,
     "timezone": -4.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Thule",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119259,7 +119259,7 @@
     "altitude": 42,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119275,7 +119275,7 @@
     "altitude": 95,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119291,7 +119291,7 @@
     "altitude": 112,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119307,7 +119307,7 @@
     "altitude": 148,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119323,7 +119323,7 @@
     "altitude": 184,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119339,7 +119339,7 @@
     "altitude": 181,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119355,7 +119355,7 @@
     "altitude": 92,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119371,7 +119371,7 @@
     "altitude": 30,
     "timezone": -3.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119387,7 +119387,7 @@
     "altitude": 21,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119403,7 +119403,7 @@
     "altitude": 44,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119419,7 +119419,7 @@
     "altitude": 49,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119435,7 +119435,7 @@
     "altitude": 71,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119451,7 +119451,7 @@
     "altitude": 9,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119467,7 +119467,7 @@
     "altitude": 29,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119483,7 +119483,7 @@
     "altitude": 15,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119499,7 +119499,7 @@
     "altitude": 92,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119513,9 +119513,9 @@
     "latitude": 65.8639347361,
     "longitude": -36.9979190826,
     "altitude": 89,
-    "timezone": -3.0,
+    "timezone": -2.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Nuuk",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119529,9 +119529,9 @@
     "latitude": 65.9059197626,
     "longitude": -36.3782536983,
     "altitude": 33,
-    "timezone": -3.0,
+    "timezone": -2.0,
     "dst": "N",
-    "tzDatabase": "Asia/Kuching",
+    "tzDatabase": "America/Nuuk",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119547,7 +119547,7 @@
     "altitude": 165,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119563,7 +119563,7 @@
     "altitude": 154,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119579,7 +119579,7 @@
     "altitude": 57,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119595,7 +119595,7 @@
     "altitude": 131,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119611,7 +119611,7 @@
     "altitude": 66,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119627,7 +119627,7 @@
     "altitude": 10,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119643,7 +119643,7 @@
     "altitude": 223,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Godthab",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119691,7 +119691,7 @@
     "altitude": 1266,
     "timezone": -4.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Campo_Grande",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119739,7 +119739,7 @@
     "altitude": 0,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Paramaribo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119755,7 +119755,7 @@
     "altitude": 0,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Paramaribo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119833,9 +119833,9 @@
     "latitude": 47.09115,
     "longitude": 81.66521,
     "altitude": 0,
-    "timezone": 6.0,
+    "timezone": 5.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Almaty",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119851,7 +119851,7 @@
     "altitude": 6,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Arctic/Longyearbyen",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119867,7 +119867,7 @@
     "altitude": 0,
     "timezone": 3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Minsk",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119883,7 +119883,7 @@
     "altitude": 0,
     "timezone": 1.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Zurich",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -119947,7 +119947,7 @@
     "altitude": 1686,
     "timezone": 9.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Yakutsk",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120075,7 +120075,7 @@
     "altitude": 0,
     "timezone": 2.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Copenhagen",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120187,7 +120187,7 @@
     "altitude": 2080,
     "timezone": 2.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Tripoli",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120235,7 +120235,7 @@
     "altitude": 775,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lagos",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120251,7 +120251,7 @@
     "altitude": 1965,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lagos",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120283,7 +120283,7 @@
     "altitude": 1365,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lagos",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120299,7 +120299,7 @@
     "altitude": 685,
     "timezone": 1.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lagos",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120411,7 +120411,7 @@
     "altitude": 7150,
     "timezone": 4.5,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kabul",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120427,7 +120427,7 @@
     "altitude": 480,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120459,7 +120459,7 @@
     "altitude": 340,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": "America/Lima",
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120491,7 +120491,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120555,7 +120555,7 @@
     "altitude": 984,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120619,7 +120619,7 @@
     "altitude": 12426,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120635,7 +120635,7 @@
     "altitude": 4232,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120667,7 +120667,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120683,7 +120683,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120699,7 +120699,7 @@
     "altitude": 10804,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -120763,7 +120763,7 @@
     "altitude": 2527,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121083,7 +121083,7 @@
     "altitude": 1560,
     "timezone": 9.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jayapura",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121131,7 +121131,7 @@
     "altitude": 132,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Makassar",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121403,7 +121403,7 @@
     "altitude": 0,
     "timezone": 8.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Manila",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121627,7 +121627,7 @@
     "altitude": 198,
     "timezone": 9.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jayapura",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121851,7 +121851,7 @@
     "altitude": 676,
     "timezone": -3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "America/Sao_Paulo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121931,7 +121931,7 @@
     "altitude": 1985,
     "timezone": -4.0,
     "dst": "S",
-    "tzDatabase": null,
+    "tzDatabase": "America/Campo_Grande",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -121963,7 +121963,7 @@
     "altitude": 98,
     "timezone": -2.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Madrid",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122011,7 +122011,7 @@
     "altitude": 6200,
     "timezone": 3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Kampala",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122123,7 +122123,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Oslo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122153,9 +122153,9 @@
     "latitude": 10.529167,
     "longitude": 32.500556,
     "altitude": 1290,
-    "timezone": 5.5,
+    "timezone": 2.0,
     "dst": null,
-    "tzDatabase": "Asia/Kolkata",
+    "tzDatabase": "Africa/Juba",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122267,7 +122267,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "America/Nassau",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122283,7 +122283,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Tokyo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122491,7 +122491,7 @@
     "altitude": 3185,
     "timezone": 2.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Gaborone",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122571,7 +122571,7 @@
     "altitude": 2138,
     "timezone": -8.0,
     "dst": "A",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122635,7 +122635,7 @@
     "altitude": 263,
     "timezone": 0.0,
     "dst": "E",
-    "tzDatabase": null,
+    "tzDatabase": "Atlantic/Faeroe",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122667,7 +122667,7 @@
     "altitude": 3195,
     "timezone": 2.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Gaborone",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122683,7 +122683,7 @@
     "altitude": 3955,
     "timezone": 3.0,
     "dst": "N",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Dar_es_Salaam",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122811,7 +122811,7 @@
     "altitude": 36,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Baku",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122859,7 +122859,7 @@
     "altitude": 3810,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122875,7 +122875,7 @@
     "altitude": 170,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122907,7 +122907,7 @@
     "altitude": 146,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Nicosia",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122939,7 +122939,7 @@
     "altitude": 284,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Budapest",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122955,7 +122955,7 @@
     "altitude": 7348,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jayapura",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -122971,7 +122971,7 @@
     "altitude": 3013,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Calcutta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -123067,7 +123067,7 @@
     "altitude": -66,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Samara",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -123083,7 +123083,7 @@
     "altitude": 614,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Moscow",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -123163,7 +123163,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": null,
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Kiev",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -124075,7 +124075,7 @@
     "altitude": 1978,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -124891,7 +124891,7 @@
     "altitude": 203,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kolkata",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -125051,7 +125051,7 @@
     "altitude": 167,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Yekaterinburg",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -125243,7 +125243,7 @@
     "altitude": 249,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -125467,7 +125467,7 @@
     "altitude": 4354,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lusaka",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -126843,7 +126843,7 @@
     "altitude": 1640,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -126907,7 +126907,7 @@
     "altitude": 2070,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127003,7 +127003,7 @@
     "altitude": 3500,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Vancouver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127019,7 +127019,7 @@
     "altitude": 3075,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Dawson_Creek",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127035,7 +127035,7 @@
     "altitude": 209,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/St_Johns",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127067,7 +127067,7 @@
     "altitude": 2166,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127115,7 +127115,7 @@
     "altitude": 1930,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127147,7 +127147,7 @@
     "altitude": 3810,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Whitehorse",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127179,7 +127179,7 @@
     "altitude": 1949,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127227,7 +127227,7 @@
     "altitude": 1362,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Regina",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127259,7 +127259,7 @@
     "altitude": 1112,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127371,7 +127371,7 @@
     "altitude": 2260,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127483,7 +127483,7 @@
     "altitude": 166,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Halifax",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127819,7 +127819,7 @@
     "altitude": 818,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Calcutta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -127899,7 +127899,7 @@
     "altitude": 56,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Mexico_City",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -128379,7 +128379,7 @@
     "altitude": 4024,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -128555,7 +128555,7 @@
     "altitude": 4100,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -129227,7 +129227,7 @@
     "altitude": 3338,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -129675,7 +129675,7 @@
     "altitude": 1720,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -130283,7 +130283,7 @@
     "altitude": 317,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -130443,7 +130443,7 @@
     "altitude": 5213,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -130523,7 +130523,7 @@
     "altitude": 5688,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -130875,7 +130875,7 @@
     "altitude": 750,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/New_York",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -130907,7 +130907,7 @@
     "altitude": 5999,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -131035,7 +131035,7 @@
     "altitude": 698,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -132331,7 +132331,7 @@
     "altitude": 835,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -132347,7 +132347,7 @@
     "altitude": 800,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Indiana/Indianapolis",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -133051,7 +133051,7 @@
     "altitude": 2271,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -133275,7 +133275,7 @@
     "altitude": 2615,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -133323,7 +133323,7 @@
     "altitude": 5153,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -135033,9 +135033,9 @@
     "latitude": 38.1105,
     "longitude": -92.680496,
     "altitude": 875,
-    "timezone": 3.0,
+    "timezone": -6.0,
     "dst": "U",
-    "tzDatabase": "Asia/Baghdad",
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -135195,7 +135195,7 @@
     "altitude": 3603,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -136843,7 +136843,7 @@
     "altitude": 426,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -136987,7 +136987,7 @@
     "altitude": 5573,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -138331,7 +138331,7 @@
     "altitude": 4513,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -138683,7 +138683,7 @@
     "altitude": 6763,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -139083,7 +139083,7 @@
     "altitude": 882,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/New_York",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -139099,7 +139099,7 @@
     "altitude": 5386,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Phoenix",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -139131,7 +139131,7 @@
     "altitude": 294,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -139211,7 +139211,7 @@
     "altitude": 3260,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Chicago",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -139307,7 +139307,7 @@
     "altitude": 3707,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Denver",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -144123,7 +144123,7 @@
     "altitude": 3314,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Windhoek",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -145017,9 +145017,9 @@
     "latitude": 43.725798,
     "longitude": 7.419673,
     "altitude": 20,
-    "timezone": null,
+    "timezone": 1.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Monaco",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -146043,7 +146043,7 @@
     "altitude": 711,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Darwin",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -146331,7 +146331,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Majuro",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -146955,7 +146955,7 @@
     "altitude": 3894,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Luanda",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -147083,7 +147083,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Perth",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -148075,7 +148075,7 @@
     "altitude": 1383,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Addis_Ababa",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -148363,7 +148363,7 @@
     "altitude": 3720,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Gaborone",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -148603,7 +148603,7 @@
     "altitude": 1822,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kolkata",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -148811,7 +148811,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Majuro",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -148939,7 +148939,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Darwin",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -150363,7 +150363,7 @@
     "altitude": 4550,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Ulaanbaatar",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -150987,7 +150987,7 @@
     "altitude": 1415,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Brazzaville",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -151259,7 +151259,7 @@
     "altitude": 20,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Cancun",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -151275,7 +151275,7 @@
     "altitude": 49,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Mazatlan",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -151707,7 +151707,7 @@
     "altitude": 3000,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Calcutta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -151739,7 +151739,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Majuro",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -152891,7 +152891,7 @@
     "altitude": 7,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Cancun",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -152987,7 +152987,7 @@
     "altitude": 50,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Tijuana",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -153595,7 +153595,7 @@
     "altitude": 4,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Majuro",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -153643,7 +153643,7 @@
     "altitude": 1312,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Hermosillo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -154875,7 +154875,7 @@
     "altitude": 37,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Catamarca",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -154907,7 +154907,7 @@
     "altitude": 383,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Cordoba",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -154987,7 +154987,7 @@
     "altitude": 1276,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Sao_Paulo",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -156059,7 +156059,7 @@
     "altitude": 2307,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Edmonton",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -156123,7 +156123,7 @@
     "altitude": 430,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Bogota",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -156139,7 +156139,7 @@
     "altitude": 471,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Bogota",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -157195,7 +157195,7 @@
     "altitude": 7,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kuala_Lumpur",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -157497,9 +157497,9 @@
     "latitude": -5.583330154418945,
     "longitude": 114.43299865722656,
     "altitude": 30,
-    "timezone": -3.0,
+    "timezone": 7.0,
     "dst": "U",
-    "tzDatabase": "America/Sao_Paulo",
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -158363,7 +158363,7 @@
     "altitude": 260,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Asuncion",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -158633,9 +158633,9 @@
     "latitude": 29.04692,
     "longitude": 62.196819,
     "altitude": 2784,
-    "timezone": -5.0,
+    "timezone": 5.0,
     "dst": "U",
-    "tzDatabase": "America/Lima",
+    "tzDatabase": "Asia/Karachi",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -158681,9 +158681,9 @@
     "latitude": 42.511227,
     "longitude": 1.53365,
     "altitude": 3450,
-    "timezone": null,
+    "timezone": 1.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Andorra",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -159451,7 +159451,7 @@
     "altitude": 10,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Taipei",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -159931,7 +159931,7 @@
     "altitude": 1411,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Cuiaba",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -159947,7 +159947,7 @@
     "altitude": 3504,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Luanda",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -160779,7 +160779,7 @@
     "altitude": 281,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -161595,7 +161595,7 @@
     "altitude": 4,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -161627,7 +161627,7 @@
     "altitude": 450,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -161739,7 +161739,7 @@
     "altitude": 30,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -162219,7 +162219,7 @@
     "altitude": 6,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -163227,7 +163227,7 @@
     "altitude": 16,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -164139,7 +164139,7 @@
     "altitude": 30,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -164363,7 +164363,7 @@
     "altitude": 3410,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Choibalsan",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -164411,7 +164411,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Toronto",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -164635,7 +164635,7 @@
     "altitude": 32,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Windhoek",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -165771,7 +165771,7 @@
     "altitude": 1724,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Darwin",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166155,7 +166155,7 @@
     "altitude": 5230,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Addis_Ababa",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166187,7 +166187,7 @@
     "altitude": 1480,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Monrovia",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166619,7 +166619,7 @@
     "altitude": 32,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Tahiti",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166635,7 +166635,7 @@
     "altitude": 4,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166715,7 +166715,7 @@
     "altitude": 3120,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Lubumbashi",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -166875,7 +166875,7 @@
     "altitude": 194,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -167019,7 +167019,7 @@
     "altitude": 978,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Perth",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -167051,7 +167051,7 @@
     "altitude": 2634,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Brazzaville",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -167291,7 +167291,7 @@
     "altitude": 670,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kolkata",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -167371,7 +167371,7 @@
     "altitude": 3887,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Addis_Ababa",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -167611,7 +167611,7 @@
     "altitude": 127,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Mazatlan",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168187,7 +168187,7 @@
     "altitude": 50,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Port_Moresby",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168331,7 +168331,7 @@
     "altitude": 304,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Darwin",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168443,7 +168443,7 @@
     "altitude": 20,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Pacific/Rarotonga",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168523,7 +168523,7 @@
     "altitude": 375,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Brisbane",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168921,9 +168921,9 @@
     "latitude": 47.487491,
     "longitude": 84.887675,
     "altitude": 1877,
-    "timezone": null,
+    "timezone": 5.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Almaty",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168971,7 +168971,7 @@
     "altitude": 3770,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Windhoek",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -168987,7 +168987,7 @@
     "altitude": 3700,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Luanda",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169051,7 +169051,7 @@
     "altitude": 1293,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Ndjamena",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169083,7 +169083,7 @@
     "altitude": 387,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Magadan",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169099,7 +169099,7 @@
     "altitude": 35,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Hobart",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169163,7 +169163,7 @@
     "altitude": 1465,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Mogadishu",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169193,9 +169193,9 @@
     "latitude": -8.140683,
     "longitude": 127.909669,
     "altitude": 43,
-    "timezone": null,
+    "timezone": 9.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jayapura",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169515,7 +169515,7 @@
     "altitude": 1502,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Perth",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169659,7 +169659,7 @@
     "altitude": 272,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Vladivostok",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169675,7 +169675,7 @@
     "altitude": 98,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Vladivostok",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -169691,7 +169691,7 @@
     "altitude": 131,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Vladivostok",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -170363,7 +170363,7 @@
     "altitude": 145,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -170891,7 +170891,7 @@
     "altitude": 10,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Australia/Hobart",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -170939,7 +170939,7 @@
     "altitude": 2395,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Bangui",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -171499,7 +171499,7 @@
     "altitude": 19,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Jakarta",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -171627,7 +171627,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Shanghai",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -171675,7 +171675,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Africa/Mogadishu",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -171803,7 +171803,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Indian/Maldives",
     "type": "airport",
     "source": "OurAirports"
   },
@@ -172410,7 +172410,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Asia/Kuala_Lumpur",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "2012-11-02"
@@ -173684,7 +173684,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Sofia",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "1999-11-10"
@@ -173753,7 +173753,7 @@
     "altitude": 0,
     "timezone": -5.0,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "America/Guayaquil",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "2002-01-01"
@@ -174219,7 +174219,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Helsinki",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "2006-01-19"
@@ -174236,7 +174236,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Helsinki",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "2006-01-19"
@@ -174670,7 +174670,7 @@
     "altitude": 0,
     "timezone": null,
     "dst": "U",
-    "tzDatabase": null,
+    "tzDatabase": "Europe/Sofia",
     "type": "airport",
     "source": "Wikidata",
     "validTo": "1999-11-10"
