@@ -1,0 +1,6 @@
+- Units: distances in km, mi or nm; speeds in km/h, mph or kn; dates and times in local time or UTC
+- Flight details show each airport's UTC offset; later-day arrivals are marked +1
+- Times are stored in UTC; distances use the WGS-84 ellipsoid
+- Import: local or UTC times; Add merges flights you already have and asks when details differ
+- My Flights marks impossible or doubtful flights and connections
+- CSV export is in UTC; time zones fixed for about 290 airports
