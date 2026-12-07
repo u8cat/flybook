@@ -64,4 +64,26 @@ class ReferenceDataTest {
     fun everyTimeZoneIsValid() {
         ref.allAirports.map { it.tz }.filter { it.isNotEmpty() }.distinct().forEach { ZoneId.of(it) }
     }
+
+    @Test
+    fun aTypeCodeSharedByVariants_getsTheFamilyName_notTheLastVariant() {
+        assertEquals("Airbus A320", ref.plane("A320")!!.name)        // not "Airbus ACJ320"
+        assertEquals("Airbus A321", ref.plane("A321")!!.name)        // not "Airbus ACJ321"
+        assertEquals("Boeing 767-300", ref.plane("B763")!!.name)     // not "Boeing 767-300F"
+        assertEquals("Boeing 767-300ER", ref.plane("76W")!!.name)    // the IATA code still names the variant
+        assertEquals("Airbus A220-300", ref.plane("BCS3")!!.name)    // not "Bombardier CS300"
+        assertEquals("Airbus A350-900", ref.plane("A359")!!.name)    // single variant: unchanged
+    }
+
+    @Test
+    fun importedAircraftNames_areKept_andMissingOnesFilled() {
+        val csv = "Date,Flight number,From,To,Aircraft\n" +
+            "2025-04-12,XY10,JFK,LHR,Boeing 767-300ER (B763)\n" +
+            "2025-05-03,XY20,LIS,EWR,Airbus A321LR (A21N)\n" +
+            "2024-02-20,XY30,CDG,NCE,A320\n" +
+            "2019-09-14,XY40,HKG,YVR,Airbus A330-300\n"
+        val f = com.luchowl.flybook.util.Csv.parseFlights(csv).map { com.luchowl.flybook.data.Enricher.enrich(it, ref) }
+        assertEquals(listOf("Boeing 767-300ER", "Airbus A321LR", "Airbus A320", "Airbus A330-300"), f.map { it.aircraftName })
+        assertEquals(listOf("B763", "A21N", "A320", "A333"), f.map { it.aircraftType })
+    }
 }

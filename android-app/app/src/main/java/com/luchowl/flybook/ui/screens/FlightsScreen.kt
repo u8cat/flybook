@@ -54,6 +54,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.luchowl.flybook.util.FlightMerge
+import com.luchowl.flybook.util.OpenStreetMap
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.luchowl.flybook.util.Tracks
+import com.luchowl.flybook.data.FlightTimes
+import com.luchowl.flybook.data.FlightTrack
+import android.provider.OpenableColumns
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.luchowl.flybook.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
@@ -121,6 +139,7 @@ private fun matchesQuery(f: Flight, query: String): Boolean {
 private data class FlightRowModel(
     val flight: Flight,
     val marker: Connections.Level?, // error, ⚠️ or none (see Connections.marker)
+    val status: String, // "Cancelled", "Diverted to XXX" or ""
     val depCode: String,
     val arrCode: String,
     val dateStr: String,
@@ -143,6 +162,7 @@ private fun buildFlightRowModel(f: Flight, issues: List<Connections.Issue>?): Fl
     return FlightRowModel(
         flight = f,
         marker = Connections.marker(f, issues),
+        status = statusText(f),
         depCode = Format.code(f.departureIata, f.departureIcao),
         arrCode = Format.code(f.arrivalIata, f.arrivalIcao),
         dateStr = Format.date(f.flightDate),
@@ -151,7 +171,7 @@ private fun buildFlightRowModel(f: Flight, issues: List<Connections.Issue>?): Fl
         registration = f.registration,
         timeStr = Format.departureShort(f),
         distanceStr = Format.distance(f.distance),
-        durationStr = Format.duration(f.durationMinutes),
+        durationStr = Format.flightDuration(f),
     )
 }
 
@@ -161,11 +181,11 @@ private fun FlightRow(model: FlightRowModel, onClick: () -> Unit, onDelete: () -
         onClick = onClick,
         contentPadding = PaddingValues(0.dp),
     ) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(
                 Modifier
                     .width(4.dp)
-                    .height(88.dp)
+                    .fillMaxHeight()
                     .background(
                         MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
@@ -210,14 +230,22 @@ private fun FlightRow(model: FlightRowModel, onClick: () -> Unit, onDelete: () -
                         )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                if (model.status.isNotEmpty() || model.aircraft.isNotEmpty() || model.registration.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (model.status.isNotEmpty()) {
+                            TagChip(model.status, MaterialTheme.colorScheme.error)
+                        }
+                        if (model.aircraft.isNotEmpty()) {
+                            TagChip(model.aircraft, MaterialTheme.colorScheme.tertiary)
+                        }
+                        if (model.registration.isNotEmpty()) {
+                            TagChip(model.registration, MaterialTheme.colorScheme.secondary)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (model.aircraft.isNotEmpty()) {
-                        TagChip(model.aircraft, MaterialTheme.colorScheme.tertiary)
-                    }
-                    if (model.registration.isNotEmpty()) {
-                        TagChip(model.registration, MaterialTheme.colorScheme.secondary)
-                    }
                     Text(model.timeStr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(model.distanceStr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(model.durationStr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,6 +276,9 @@ internal fun FlightDetailScreen(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     issues: List<Connections.Issue> = emptyList(),
+    track: FlightTrack? = null,
+    onAttachTrack: (() -> Unit)? = null,
+    onRemoveTrack: (() -> Unit)? = null,
 ) {
     Scaffold(
         topBar = {
@@ -352,6 +383,9 @@ internal fun FlightDetailScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    airportInfo("Terminal" to flight.depTerminal, "Gate" to flight.depGate, "Runway" to flight.depRunway)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Text("ARRIVAL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
@@ -368,6 +402,12 @@ internal fun FlightDetailScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    airportInfo(
+                        "Terminal" to flight.arrTerminal, "Gate" to flight.arrGate, "Runway" to flight.arrRunway,
+                        "Belt" to flight.baggageBelt,
+                    )?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -378,20 +418,58 @@ internal fun FlightDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader("Details")
                     Spacer(Modifier.height(2.dp))
+                    DetailRow("Status", statusText(flight))
                     DetailRow("Airline", flight.airlineName.ifEmpty { flight.airlineIata })
                     DetailRow("Flight No.", flight.flightNumber)
+                    DetailRow(
+                        "Operated by",
+                        listOf(flight.operatingAirlineName.ifEmpty { flight.operatingAirlineCode }, flight.operatingFlightNumber)
+                            .filter { it.isNotBlank() }.joinToString(" "),
+                    )
                     DetailRow("Aircraft", flight.aircraftName.ifEmpty { flight.aircraftType })
                     DetailRow("Registration", flight.registration)
-                    DetailRow("Departure", Format.departureDetail(flight))
-                    DetailRow("Arrival", Format.arrivalDetail(flight))
-                    DetailRow("Duration", Format.duration(flight.durationMinutes))
-                    DetailRow("Distance", Format.distance(flight.distance))
+                    DetailRow("Flight date", Format.date(flight.flightDate))
+                    TimeRow("Scheduled dep.", flight, FlightTimes.Kind.SCHEDULED_DEPARTURE)
+                    TimeRow("Actual dep.", flight, FlightTimes.Kind.ACTUAL_DEPARTURE, FlightTimes.delayMinutes(flight, departure = true))
+                    TimeRow("Takeoff", flight, FlightTimes.Kind.TAKEOFF)
+                    TimeRow("Landing", flight, FlightTimes.Kind.LANDING)
+                    TimeRow("Scheduled arr.", flight, FlightTimes.Kind.SCHEDULED_ARRIVAL)
+                    TimeRow("Actual arr.", flight, FlightTimes.Kind.ACTUAL_ARRIVAL, FlightTimes.delayMinutes(flight, departure = false))
+                    FlightTimes.span(flight.actualDepUtc, flight.takeoffUtc)?.let { DetailRow("Taxi out", Format.duration(it)) }
+                    FlightTimes.span(flight.takeoffUtc, flight.landingUtc)?.let { DetailRow("Air time", Format.duration(it)) }
+                    FlightTimes.span(flight.landingUtc, flight.actualArrUtc)?.let { DetailRow("Taxi in", Format.duration(it)) }
+                    DetailRow("Duration", Format.flightDuration(flight))
+                    DetailRow("Distance", Format.distance(flight.distance) + if (flight.trackDistance != null) " (track)" else "")
                     DetailRow("Seat", flight.seatNumber)
                     DetailRow("Seat Type", flight.seatType)
                     DetailRow("Class", flight.cabinClass)
                     DetailRow("Reason", flight.flightReason)
+                    DetailRow("Booking ref.", flight.bookingReference)
+                    DetailRow("Price", Format.price(flight))
                     if (flight.notes.isNotBlank()) {
                         DetailRow("Notes", flight.notes)
+                    }
+                }
+            }
+
+            if (onAttachTrack != null) {
+                Spacer(Modifier.height(12.dp))
+                PanelCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Track")
+                        val points = remember(track) { track?.let { Tracks.decode(it.points).size } ?: 0 }
+                        Text(
+                            if (track == null) "Attach a GPX or KML recording of this flight; its length becomes the flight's distance."
+                            else "${track.name} · $points points · ${Format.distance(flight.trackDistance ?: 0.0)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = onAttachTrack) { Text(if (track == null) "Attach GPX/KML" else "Replace") }
+                            if (track != null && onRemoveTrack != null) {
+                                OutlinedButton(onClick = onRemoveTrack) { Text("Remove") }
+                            }
+                        }
                     }
                 }
             }
@@ -404,6 +482,8 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     val flights by vm.flights.collectAsStateWithLifecycle()
     val ref by vm.refData.collectAsStateWithLifecycle()
     val issues by vm.flightIssues.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Flight?>(null) }
     var detail by remember { mutableStateOf<Flight?>(null) }
@@ -492,10 +572,108 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
         return
     }
 
-    detail?.let { flight ->
+    detail?.let { shown ->
+        val flight = flights.find { it.id == shown.id } ?: shown // stays current after an edit or a track change
+        var track by remember(flight.id) { mutableStateOf<FlightTrack?>(null) }
+        LaunchedEffect(flight.id, flight.trackDistance) { track = vm.track(flight.id) }
+        var pendingTrack by remember(flight.id) { mutableStateOf<Pair<String, String>?>(null) } // waits for the OSM answer
+        var trackResult by remember(flight.id) { mutableStateOf<FlybookViewModel.TrackResult?>(null) }
+        var trackReview by remember(flight.id) { mutableStateOf<FlightMerge.Conflict?>(null) }
+        fun attach(name: String, text: String) {
+            scope.launch {
+                val result = vm.attachTrack(flight.id, name, text, online = OpenStreetMap.allowed == true)
+                trackReview = result.review // values that differ from the user's: decide them first
+                trackResult = result
+            }
+        }
+        // The track disagrees with values already in the flight: compare and choose, field by field.
+        BackHandler(enabled = trackReview != null) { trackReview = null }
+        trackReview?.let { review ->
+            ConflictScreen(
+                conflict = review,
+                otherLabel = "From track",
+                onSave = { keys ->
+                    vm.resolveConflict(review, keys)
+                    trackReview = null
+                },
+                onCancel = { trackReview = null },
+            )
+            return
+        }
+        val trackPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                val (name, text) = withContext(Dispatchers.IO) {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: uri.lastPathSegment ?: "track"
+                    name to context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                }
+                if (OpenStreetMap.allowed == null) pendingTrack = name to text else attach(name, text)
+            }
+        }
+        pendingTrack?.let { (name, text) ->
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("Look up runways and gates?") },
+                text = {
+                    Text(
+                        "Flybook can find the runway and gate at each airport on OpenStreetMap. This sends the " +
+                            "coordinates where the track takes off, lands, starts and ends to the OpenStreetMap Overpass " +
+                            "servers overpass-api.de (or maps.vk.com when it is busy); nothing else leaves your device. " +
+                            "You can change this in Settings."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        OpenStreetMap.save(context, true)
+                        pendingTrack = null
+                        attach(name, text)
+                    }) { Text("Allow") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        OpenStreetMap.save(context, false)
+                        pendingTrack = null
+                        attach(name, text)
+                    }) { Text("Don't allow") }
+                },
+            )
+        }
+        trackResult?.let { r ->
+            AlertDialog(
+                onDismissRequest = { trackResult = null },
+                title = { Text(if (r.points == 0) "No track found" else "Track attached") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (r.points == 0) {
+                            Text("The file has no GPX or KML track points.")
+                        } else {
+                            Text("${r.points} points. The track's length is now the flight's distance.")
+                            if (r.filled.isNotEmpty()) {
+                                Text("Filled in from the track", style = MaterialTheme.typography.labelLarge)
+                                r.filled.forEach { (label, value) -> Text("$label: $value", style = MaterialTheme.typography.bodySmall) }
+                            }
+                            if (r.review != null) {
+                                Text(
+                                    "Values that differed from yours: " + r.review.fields.joinToString { it.label.lowercase() } + ".",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            r.notes.forEach {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { trackResult = null }) { Text("OK") } },
+            )
+        }
         FlightDetailScreen(
             flight = flight,
             issues = issues[flight.id].orEmpty(),
+            track = track,
+            onAttachTrack = { trackPicker.launch("*/*") },
+            onRemoveTrack = { vm.removeTrack(flight.id) },
             onBack = { detail = null },
             onEdit = {
                 editing = flight
@@ -657,4 +835,23 @@ internal fun issueText(i: Connections.Issue): String {
             else "Only $gap to get from ${i.from} to ${i.to} (${Format.distance(i.distanceKm)}, $other); with check-in it takes about ${Format.duration(i.neededMinutes)}."
     }
     return text
+}
+
+/** "Cancelled", "Diverted to MAN", or "". */
+internal fun statusText(f: Flight): String = when {
+    f.cancelled -> "Cancelled"
+    f.divertedTo.isNotEmpty() -> "Diverted to ${f.divertedTo}"
+    else -> ""
+}
+
+/** "Terminal 1 · Gate A12 · Runway 27L" (or "Evans Terminal · Gate D10"), or null when none is known. */
+private fun airportInfo(vararg parts: Pair<String, String>): String? =
+    parts.filter { it.second.isNotBlank() }.joinToString(" · ") { Format.labelled(it.first, it.second) }.ifEmpty { null }
+
+/** One of the flight's times, with how late or early it was when [delay] is given; nothing when unknown. */
+@Composable
+private fun TimeRow(label: String, flight: Flight, kind: FlightTimes.Kind, delay: Int? = null) {
+    val text = Format.timeDetail(flight, kind)
+    if (text == "—") return
+    DetailRow(label, if (delay != null) "$text · ${Format.delay(delay)}" else text)
 }

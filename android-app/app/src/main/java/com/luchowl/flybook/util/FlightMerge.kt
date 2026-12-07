@@ -1,6 +1,7 @@
 package com.luchowl.flybook.util
 
 import com.luchowl.flybook.data.Flight
+import com.luchowl.flybook.data.FlightTimes
 import kotlin.math.abs
 
 /**
@@ -15,7 +16,13 @@ object FlightMerge {
     }
 
     /** [merged]: existing entries updated with values only the import had; [added]: imported flights with no match. */
-    data class Plan(val merged: List<Flight>, val conflicts: List<Conflict>, val added: List<Flight>)
+    /** [matched]: each imported flight that met an existing entry (merged or in conflict), by id, to that entry's id. */
+    data class Plan(
+        val merged: List<Flight>,
+        val conflicts: List<Conflict>,
+        val added: List<Flight>,
+        val matched: Map<String, String> = emptyMap(),
+    )
 
     enum class Choice { KEEP_EXISTING, OVERRIDE, KEEP_BOTH }
 
@@ -27,6 +34,7 @@ object FlightMerge {
         val merged = mutableListOf<Flight>()
         val conflicts = mutableListOf<Conflict>()
         val added = mutableListOf<Flight>()
+        val matched = mutableMapOf<String, String>()
         for (new in imported) {
             val old = existing.filter { it.id !in taken && matches(it, new) }
                 .minByOrNull { abs((it.depUtc ?: 0L) - (new.depUtc ?: 0L)) }
@@ -35,26 +43,28 @@ object FlightMerge {
                 FlightFields.conflicting(old, new).isEmpty() -> merged += keepExisting(old, new).also { taken += old.id }
                 else -> conflicts += Conflict(old, new).also { taken += old.id }
             }
+            if (old != null) matched[new.id] = old.id
         }
-        return Plan(merged, conflicts, added)
+        return Plan(merged, conflicts, added, matched)
     }
 
     /** The existing values win; values only the import has are added. */
     fun keepExisting(old: Flight, new: Flight): Flight = FlightFields.fillGaps(old, new)
 
     /** The imported values win; values only the existing entry has are kept. */
-    fun override(old: Flight, new: Flight): Flight = FlightFields.fillGaps(new.copy(id = old.id, confirmed = old.confirmed), old)
+    fun override(old: Flight, new: Flight): Flight =
+        FlightFields.fillGaps(new.copy(id = old.id, confirmed = old.confirmed, trackDistance = old.trackDistance), old)
 
     /** The existing entry with the fields in [fromImported] taken from the import (the user's per-field choice). */
     fun choose(old: Flight, new: Flight, fromImported: Set<FlightFields.Key>): Flight =
         FlightFields.all.fold(old) { acc, field -> if (field.key in fromImported) FlightFields.take(acc, new, field) else acc }
 
-    /** Without both flights' times an overlap can't be ruled out. */
+    /** Gate to gate (actual when known). Without both flights' times an overlap can't be ruled out. */
     private fun timesOverlap(a: Flight, b: Flight): Boolean {
-        val ad = a.depUtc
-        val aa = a.arrUtc
-        val bd = b.depUtc
-        val ba = b.arrUtc
+        val ad = FlightTimes.effectiveDeparture(a)
+        val aa = FlightTimes.effectiveArrival(a)
+        val bd = FlightTimes.effectiveDeparture(b)
+        val ba = FlightTimes.effectiveArrival(b)
         return if (ad != null && aa != null && bd != null && ba != null) ad < ba && bd < aa else true
     }
 

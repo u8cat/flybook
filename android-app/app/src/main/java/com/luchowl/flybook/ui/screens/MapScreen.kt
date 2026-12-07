@@ -139,7 +139,7 @@ private object MapPrefs {
 
 @Composable
 fun MapScreen(vm: FlybookViewModel = viewModel()) {
-    val flights by vm.flights.collectAsStateWithLifecycle()
+    val flights by vm.flownFlights.collectAsStateWithLifecycle() // cancelled flights are left out
     val ref by vm.refData.collectAsStateWithLifecycle()
     val issues by vm.flightIssues.collectAsStateWithLifecycle()
     val routes = remember(flights, ref) { ref?.let { Stats.mapRoutes(flights, it) } ?: emptyList() }
@@ -443,8 +443,8 @@ private fun updateRoutes(
         val arrCode = airportLabel(arr)
 
         val line = Polyline(map).apply {
+            isGeodesic = true // before setPoints: osmdroid adds the great-circle points as each point is added
             setPoints(listOf(GeoPoint(r.depLat, r.depLon), GeoPoint(r.arrLat, r.arrLon)))
-            isGeodesic = true
             outlinePaint.color = lineColor
             outlinePaint.strokeWidth = 3f
             val key = "${r.depLat},${r.depLon}|${r.arrLat},${r.arrLon}"

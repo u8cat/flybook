@@ -194,7 +194,7 @@ object Enricher {
         val timed = FlightTimes.resolve(flight, dep, arr)
         return timed.copy(
             durationMinutes = FlightTimes.minutesBetween(timed) ?: timed.durationMinutes,
-            distance = airportDistanceKm(dep, arr) ?: timed.distance,
+            distance = timed.trackDistance ?: airportDistanceKm(dep, arr) ?: timed.distance,
         )
     }
 
@@ -228,8 +228,10 @@ object Enricher {
             ?: ref.planeByName(flight.aircraftName)
         val a220 = cseriesToA220(flight.aircraftType, flight.aircraftName.ifEmpty { plane?.name.orEmpty() })
 
-        // Distance follows from the airports (geodesic on WGS-84); a stored or imported value only without them.
-        val distance = airportDistanceKm(dep, arr) ?: flight.distance
+        // Distance: along an attached track, else between the airports (geodesic on WGS-84); a stored or imported
+        // value only without either.
+        val distance = flight.trackDistance ?: airportDistanceKm(dep, arr) ?: flight.distance
+        val operating = flight.operatingAirlineCode.takeIf { it.isNotEmpty() }?.let { ref.airlineOn(it, flight.flightDate) ?: ref.airline(it) }
 
         var duration = durationOf(timed, dep, arr)
         // Estimate from distance at ~800 km/h when no times are available
@@ -249,8 +251,15 @@ object Enricher {
             arrivalCity = arrOn?.city ?: flight.arrivalCity.ifEmpty { arr?.city.orEmpty() },
             arrivalCountry = arrOn?.country ?: flight.arrivalCountry.ifEmpty { arr?.country.orEmpty() },
             airlineName = airline?.name ?: flight.airlineName,
-            aircraftType = a220?.second ?: flight.aircraftType,
-            aircraftName = a220?.first ?: plane?.name ?: flight.aircraftName,
+            operatingAirlineName = operating?.name ?: flight.operatingAirlineName,
+            divertedTo = flight.divertedTo.trim().uppercase(Locale.ROOT),
+            aircraftType = a220?.second ?: flight.aircraftType.ifEmpty { plane?.icao.orEmpty() },
+            // The name the user or the imported file gave wins ("Boeing 767-300ER (B763)" stays a 767-300ER); the
+            // type's default name only fills a missing one, or one that is just the code.
+            aircraftName = a220?.first ?: flight.aircraftName.trim().takeUnless { n ->
+                n.isEmpty() || n.equals(flight.aircraftType, ignoreCase = true) || n.equals(plane?.icao, ignoreCase = true) ||
+                    n.equals(plane?.iata, ignoreCase = true)
+            } ?: plane?.name ?: flight.aircraftName,
             cabinClass = normalizeCabinClass(flight.cabinClass),
             seatType = normalizeSeatType(flight.seatType),
             flightReason = normalizeFlightReason(flight.flightReason),

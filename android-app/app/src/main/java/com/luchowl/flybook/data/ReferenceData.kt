@@ -166,19 +166,45 @@ class ReferenceData(
             return map to history.sortedByStart()
         }
 
+        /**
+         * Aircraft by IATA and ICAO type code. A code shared by several variants (A320: A320-100, A320-200, ACJ320;
+         * B763: 767-300, 767-300ER, 767-300F) gets one default named after what the variants share ("Airbus A320",
+         * "Boeing 767-300"), leaving out corporate versions; a name given by the user or a file is kept anyway (see
+         * Enricher).
+         */
         internal fun parsePlanes(json: String): Map<String, Plane> {
-            val map = HashMap<String, Plane>()
+            val all = mutableListOf<Plane>()
             val arr = JSONArray(json)
             for (i in 0 until arr.length()) {
                 val o: JSONObject = arr.getJSONObject(i)
                 val iata = o.optString("iata", "")
                 val icao = o.optString("icao", "")
                 if (iata.isEmpty() && icao.isEmpty()) continue
-                val p = Plane(iata = iata, icao = icao, name = o.optString("name", ""))
-                if (iata.isNotEmpty()) map[iata.uppercase(Locale.ROOT)] = p
-                if (icao.isNotEmpty()) map[icao.uppercase(Locale.ROOT)] = p
+                all += Plane(iata = iata, icao = icao, name = o.optString("name", ""))
+            }
+            val map = HashMap<String, Plane>()
+            for ((code, planes) in all.filter { it.iata.isNotEmpty() }.groupBy { it.iata.uppercase(Locale.ROOT) }) {
+                map[code] = planes.first().copy(name = familyName(planes.map { it.name }) ?: planes.first().name)
+            }
+            for ((code, planes) in all.filter { it.icao.isNotEmpty() }.groupBy { it.icao.uppercase(Locale.ROOT) }) {
+                map[code] = planes.first().copy(name = familyName(planes.map { it.name }) ?: planes.first().name)
             }
             return map
+        }
+
+        /** What several variant names share, cut at a word or dash ("Airbus A320-1…", "…-2…" → "Airbus A320"); null if nothing useful. */
+        internal fun familyName(names: List<String>): String? {
+            if (names.size < 2) return names.singleOrNull()
+            val pool = names.filterNot { Regex("\\b(ACJ|BBJ)", RegexOption.IGNORE_CASE).containsMatchIn(it) }.ifEmpty { names }
+            if (pool.size == 1) return pool.single()
+            var prefix = pool.reduce { a, b -> a.commonPrefixWith(b) }
+            if (prefix !in pool) { // cut back to a whole word unless it is one of the names itself
+                val cut = prefix.indexOfLast { it == ' ' || it == '-' }
+                prefix = if (pool.all { it.length == prefix.length || !it[prefix.length].isLetterOrDigit() }) prefix
+                else if (cut > 0) prefix.substring(0, cut) else ""
+            }
+            prefix = prefix.trimEnd(' ', '-', '/')
+            return prefix.takeIf { p -> p.any { it.isDigit() } }
         }
 
         private fun load(context: Context): ReferenceData {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a distinct launcher name, so they can be told apart from the release build installed next to them. -->
+<resources>
+    <string name="app_name">Flybook Debug</string>
+</resources>

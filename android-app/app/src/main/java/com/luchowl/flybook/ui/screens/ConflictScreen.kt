@@ -40,31 +40,29 @@ import com.luchowl.flybook.ui.ScreenTopBar
 import com.luchowl.flybook.util.FlightFields
 import com.luchowl.flybook.util.FlightMerge
 import com.luchowl.flybook.util.Format
-import com.luchowl.flybook.util.TimeMode
-import com.luchowl.flybook.util.Units
 
-/** "Dec 24, 2023 · DL389 DTW → PVG", with the date in the user's time mode. */
+/** "Dec 24, 2023 · DL389 DTW → PVG", with the flight date. */
 internal fun flightLabel(f: Flight): String {
-    val shown = FlightTimes.forDisplay(f, Units.time == TimeMode.UTC)
     val name = f.flightNumber.ifEmpty { f.airlineName.ifEmpty { f.airlineIata } }
     val route = "${Format.code(f.departureIata, f.departureIcao)} → ${Format.code(f.arrivalIata, f.arrivalIcao)}"
-    return listOf(Format.date(shown.flightDate), listOf(name, route).filter { it.isNotEmpty() }.joinToString(" ")).joinToString(" · ")
+    return listOf(Format.date(f.flightDate), listOf(name, route).filter { it.isNotEmpty() }.joinToString(" ")).joinToString(" · ")
 }
 
-/** "Dec 24, 2023 15:41", in the user's time mode. */
+/** "Dec 24, 2023 15:41": the flight date and the departure in the user's time mode ("23:41−1" when that is the day before). */
 internal fun whenLabel(f: Flight): String {
-    val shown = FlightTimes.forDisplay(f, Units.time == TimeMode.UTC)
-    val time = Format.departureShort(shown)
-    return Format.date(shown.flightDate) + if (time == "—") "" else " $time"
+    val time = Format.departureShort(f)
+    return Format.date(f.flightDate) + if (time == "—") "" else " $time"
 }
 
 /** A field's value as shown when comparing two versions of a flight; "—" when empty. */
 internal fun fieldValue(key: FlightFields.Key, f: Flight): String {
     fun join(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" ")
     fun inParens(s: String) = if (s.isBlank()) "" else "($s)"
+    fun info(vararg parts: Pair<String, String>) = parts.filter { it.second.isNotBlank() }.joinToString(" · ") { Format.labelled(it.first, it.second) }
     val value = when (key) {
-        FlightFields.Key.DEPARTURE -> whenLabel(f)
-        FlightFields.Key.ARRIVAL -> Format.arrivalShort(FlightTimes.forDisplay(f, Units.time == TimeMode.UTC)).takeIf { it != "—" }.orEmpty()
+        FlightFields.Key.DEPARTURE ->
+            join(Format.date(f.flightDate), Format.timeShort(f, FlightTimes.Kind.SCHEDULED_DEPARTURE).takeIf { it != "—" }.orEmpty())
+        FlightFields.Key.ARRIVAL -> Format.timeShort(f, FlightTimes.Kind.SCHEDULED_ARRIVAL).takeIf { it != "—" }.orEmpty()
         FlightFields.Key.FLIGHT_NUMBER -> f.flightNumber
         FlightFields.Key.AIRLINE -> join(f.airlineName, inParens(listOf(f.airlineIata, f.airlineIcao).filter { it.isNotEmpty() }.joinToString("/")))
         FlightFields.Key.AIRCRAFT -> join(f.aircraftName, inParens(f.aircraftType))
@@ -75,6 +73,17 @@ internal fun fieldValue(key: FlightFields.Key, f: Flight): String {
         FlightFields.Key.REASON -> f.flightReason
         FlightFields.Key.NOTES -> f.notes
         FlightFields.Key.DURATION -> if (f.durationMinutes > 0) Format.duration(f.durationMinutes) else ""
+        FlightFields.Key.ACTUAL_DEPARTURE -> Format.timeShort(f, FlightTimes.Kind.ACTUAL_DEPARTURE).takeIf { it != "—" }.orEmpty()
+        FlightFields.Key.TAKEOFF -> Format.timeShort(f, FlightTimes.Kind.TAKEOFF).takeIf { it != "—" }.orEmpty()
+        FlightFields.Key.LANDING -> Format.timeShort(f, FlightTimes.Kind.LANDING).takeIf { it != "—" }.orEmpty()
+        FlightFields.Key.ACTUAL_ARRIVAL -> Format.timeShort(f, FlightTimes.Kind.ACTUAL_ARRIVAL).takeIf { it != "—" }.orEmpty()
+        FlightFields.Key.OPERATED_BY -> join(f.operatingAirlineName.ifEmpty { f.operatingAirlineCode }, f.operatingFlightNumber)
+        FlightFields.Key.DEPARTURE_INFO -> info("Terminal" to f.depTerminal, "Gate" to f.depGate, "Runway" to f.depRunway)
+        FlightFields.Key.ARRIVAL_INFO -> info("Terminal" to f.arrTerminal, "Gate" to f.arrGate, "Runway" to f.arrRunway)
+        FlightFields.Key.BAGGAGE_BELT -> f.baggageBelt
+        FlightFields.Key.BOOKING -> f.bookingReference
+        FlightFields.Key.PRICE -> Format.price(f)
+        FlightFields.Key.STATUS -> statusText(f)
     }
     return value.ifBlank { "—" }
 }
@@ -135,6 +144,7 @@ internal fun ConflictScreen(
     conflict: FlightMerge.Conflict,
     onSave: (Set<FlightFields.Key>) -> Unit,
     onCancel: () -> Unit,
+    otherLabel: String = "Imported", // where the other version comes from, e.g. "From track"
 ) {
     val existing = conflict.existing
     val imported = conflict.imported
@@ -183,7 +193,7 @@ internal fun ConflictScreen(
                             style = MaterialTheme.typography.labelLarge,
                         )
                         ChoiceRow("Existing", fieldValue(field.key, existing), choice[field.key] == false) { choice[field.key] = false }
-                        ChoiceRow("Imported", fieldValue(field.key, imported), choice[field.key] == true) { choice[field.key] = true }
+                        ChoiceRow(otherLabel, fieldValue(field.key, imported), choice[field.key] == true) { choice[field.key] = true }
                     }
                 }
             }

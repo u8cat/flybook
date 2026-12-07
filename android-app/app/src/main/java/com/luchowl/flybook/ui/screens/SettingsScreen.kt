@@ -1,6 +1,8 @@
 package com.luchowl.flybook.ui.screens
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +40,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.luchowl.flybook.util.OpenStreetMap
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -50,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luchowl.flybook.ui.FlybookViewModel
 import com.luchowl.flybook.ui.PanelCard
 import com.luchowl.flybook.ui.ScreenTopBar
+import com.luchowl.flybook.util.Backup
 import com.luchowl.flybook.util.Csv
 import com.luchowl.flybook.util.DistanceUnit
 import com.luchowl.flybook.util.Format
@@ -58,13 +64,51 @@ import com.luchowl.flybook.util.SpeedUnit
 import com.luchowl.flybook.util.TimeMode
 import com.luchowl.flybook.util.UnitChoice
 import com.luchowl.flybook.util.Units
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
 import java.io.File
+import java.time.LocalDate
 
 /** A CSV file waiting for the user to confirm the import and say whether its times are UTC. */
 private data class PendingImport(val text: String, val count: Int, val utc: Boolean)
+
+/** A Flybook backup waiting for the user to choose Add or Replace all; [file] is a copy in the app's cache. */
+private data class PendingBackup(val file: File, val flights: Int, val tracks: Int)
+
+/** What a picked file turned out to be. */
+private sealed interface Picked {
+    class Text(val text: String) : Picked
+    class Archive(val pending: PendingBackup) : Picked
+    class Failed(val reason: String) : Picked
+}
+
+/** Reads a picked file: a ZIP is copied to the cache and checked as a Flybook backup, anything else is read as text. */
+private fun readPicked(context: Context, uri: Uri): Picked? {
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    BufferedInputStream(input).use { stream ->
+        stream.mark(16)
+        val head = ByteArray(4)
+        var n = 0
+        while (n < head.size) {
+            val read = stream.read(head, n, head.size - n)
+            if (read < 0) break
+            n += read
+        }
+        stream.reset()
+        if (!Backup.isZip(head)) return stream.bufferedReader(Charsets.UTF_8).readText().takeIf { it.isNotBlank() }?.let { Picked.Text(it) }
+        val file = File(context.cacheDir, "import-backup.zip")
+        file.outputStream().use { stream.copyTo(it) }
+        return try {
+            Backup.open(file).use { Picked.Archive(PendingBackup(file, it.flights.size, it.tracks.size)) }
+        } catch (e: Backup.Invalid) {
+            file.delete()
+            Picked.Failed(e.message ?: "This file isn't a Flybook backup.")
+        }
+    }
+}
 
 @Composable
 fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
@@ -75,6 +119,7 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
     var resolvingConflict by rememberSaveable { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<PendingImport?>(null) }
+    var pendingBackup by remember { mutableStateOf<PendingBackup?>(null) }
     var importReport by remember { mutableStateOf<ImportCheck.Report?>(null) }
     var confirmSample by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -82,25 +127,20 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val parsed = withContext(Dispatchers.IO) {
-                val text = context.contentResolver.openInputStream(uri)
-                    ?.bufferedReader(Charsets.UTF_8)
-                    ?.use { it.readText() }
-                if (text.isNullOrBlank()) null
-                else PendingImport(text, Csv.parseFlights(text).size, utc = Csv.declaresUtc(text))
-            }
-            if (parsed != null && parsed.count > 0) {
-                pendingImport = parsed
-            } else {
-                message = "No valid flights found in file"
+            when (val picked = withContext(Dispatchers.IO) { readPicked(context, uri) }) {
+                is Picked.Archive -> pendingBackup = picked.pending
+                is Picked.Failed -> message = picked.reason
+                is Picked.Text -> {
+                    val count = withContext(Dispatchers.Default) { Csv.parseFlights(picked.text).size }
+                    if (count > 0) pendingImport = PendingImport(picked.text, count, utc = Csv.declaresUtc(picked.text))
+                    else message = "No valid flights found in file"
+                }
+                null -> message = "No valid flights found in file"
             }
         }
     }
 
-    fun export(fileName: String, content: String, mime: String) {
-        val dir = File(context.getExternalFilesDir(null), "exports").apply { mkdirs() }
-        val file = File(dir, fileName)
-        file.writeText(content)
+    fun share(file: File, mime: String) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = mime
@@ -109,6 +149,34 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
         }
         context.startActivity(Intent.createChooser(send, "Export Flybook data"))
     }
+
+    fun exportsDir() = File(context.getExternalFilesDir(null), "exports").apply { mkdirs() }
+
+    fun export(fileName: String, content: String, mime: String) {
+        val file = File(exportsDir(), fileName)
+        file.writeText(content)
+        share(file, mime)
+    }
+
+    /** Writes the full backup (flights and tracks) and offers to send it. */
+    fun exportBackup() {
+        scope.launch {
+            val file = try {
+                withContext(Dispatchers.IO) {
+                    val dir = exportsDir()
+                    dir.listFiles { f -> f.name.startsWith("flybook-backup") }?.forEach { it.delete() } // keep only the latest here
+                    File(dir, "flybook-backup-${LocalDate.now()}.zip").also { f -> f.outputStream().use { vm.writeBackup(it) } }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "Couldn't write the backup: ${e.message}"
+                return@launch
+            }
+            share(file, "application/zip")
+        }
+    }
+
 
     // "Edit Flight Info" on a conflict: compare the two versions field by field.
     val conflict = conflicts.firstOrNull()
@@ -172,13 +240,46 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
 
             PanelCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Online lookups", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = OpenStreetMap.allowed == true,
+                                onValueChange = { OpenStreetMap.save(context, it) },
+                                role = Role.Switch,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Runways and gates from OpenStreetMap")
+                            Text(
+                                "When you attach a track, sends the coordinates where it takes off, lands, starts and ends to overpass-api.de (or maps.vk.com when it is busy).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = OpenStreetMap.allowed == true, onCheckedChange = null)
+                    }
+                }
+            }
+
+            PanelCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Export", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Back up or move your logbook.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Back up or move your logbook. CSV and JSON hold your flights; the ZIP backup holds everything, attached tracks included, and restores it exactly.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Button(onClick = { export("flybook-export.csv", Csv.serialize(flights), "text/csv") }, modifier = Modifier.fillMaxWidth()) {
                         Text("Export as CSV")
                     }
                     OutlinedButton(onClick = { export("flybook-export.json", Csv.toJson(flights), "application/json") }, modifier = Modifier.fillMaxWidth()) {
                         Text("Export as JSON")
+                    }
+                    OutlinedButton(onClick = { exportBackup() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Export full backup (ZIP)")
                     }
                 }
             }
@@ -187,12 +288,12 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Import", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Import flights from a CSV file following the my.flightradar24.com export format (also compatible with this app's own export).",
+                        "Import flights from a CSV file following the my.flightradar24.com export format (also compatible with this app's own export), or restore a Flybook backup (ZIP).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Button(onClick = { importLauncher.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Import CSV")
+                        Text("Import CSV or ZIP")
                     }
                 }
             }
@@ -236,7 +337,7 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "All data is stored locally on this device. No account or internet required.",
+                        "Your logbook is stored on this device; there is no account. The internet is used only for the optional 2D map and OpenStreetMap lookups.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -333,6 +434,58 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
             },
             dismissButton = {
                 TextButton(onClick = { pendingImport = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    pendingBackup?.let { backup ->
+        fun dismiss() {
+            pendingBackup = null
+            backup.file.delete()
+        }
+        fun restore(replace: Boolean) {
+            pendingBackup = null
+            scope.launch {
+                val report = try {
+                    vm.restoreBackup(backup.file, replace)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = (e as? Backup.Invalid)?.message ?: "Couldn't restore the backup: ${e.message}"
+                    return@launch
+                }
+                message = buildString {
+                    if (replace) {
+                        append("Restored ${report.imported} flights")
+                    } else {
+                        append("Imported ${report.imported} flights: ${report.added} new")
+                        if (report.merged > 0) append(", ${report.merged} merged with entries you had")
+                        if (report.conflicts > 0) append(", ${report.conflicts} to decide")
+                        append(";")
+                    }
+                    append(" ${report.tracks} track${if (report.tracks == 1) "" else "s"} attached.")
+                    if (report.marked > 0) append(" ${report.marked} are marked as possibly wrong in My Flights.")
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { dismiss() },
+            title = { Text("Restore a Flybook backup?") },
+            text = {
+                Text(
+                    "It holds ${backup.flights} flight${if (backup.flights == 1) "" else "s"} and ${backup.tracks} " +
+                        "track${if (backup.tracks == 1) "" else "s"}. Replace your logbook with it, or add its flights to yours? " +
+                        "When adding, matching flights are merged, and a track goes onto your flight only if it has none.",
+                )
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { restore(replace = false) }) { Text("Add") }
+                    TextButton(onClick = { restore(replace = true) }) { Text("Replace all") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { dismiss() }) { Text("Cancel") }
             },
         )
     }

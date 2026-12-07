@@ -1,0 +1,6 @@
+- New fields: actual departure/arrival, takeoff, landing, terminal, gate, runway, baggage belt, booking ref., price, operating airline, cancelled or diverted
+- Estimated schedules; a date for each time; flight dates stay local in UTC mode
+- Attach a GPX/KML track: sets the distance, estimates times, runways and gates (via OpenStreetMap, if allowed)
+- Full backup as ZIP, tracks included
+- Cancelled flights are left out of stats and the map
+- Flight list: time, distance, duration on a 2nd line

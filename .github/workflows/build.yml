@@ -1,5 +1,5 @@
-# Builds Flybook and runs lint and the unit tests on every push to main and on pull requests: the same
-# `./gradlew build` as a local check. Release APKs are unsigned here (no keystore.properties in CI).
+# Builds the debug APK and runs lint and the unit tests on every push to main and on pull requests. Release builds
+# need the signing key (keystore.properties), which CI doesn't have.
 name: Build
 
 on:
@@ -34,13 +34,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build, lint and test
-        run: ./gradlew build --stacktrace
+        run: ./gradlew assembleDebug lintDebug testDebugUnitTest --stacktrace
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: apks
-          path: android-app/app/build/outputs/apk/**/*.apk
+          name: debug-apk
+          path: android-app/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload test and lint reports

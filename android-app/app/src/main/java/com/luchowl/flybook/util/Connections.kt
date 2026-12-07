@@ -2,16 +2,19 @@ package com.luchowl.flybook.util
 
 import com.luchowl.flybook.data.Enricher
 import com.luchowl.flybook.data.Flight
+import com.luchowl.flybook.data.FlightTimes
 import com.luchowl.flybook.data.ReferenceData
 import kotlin.math.roundToInt
 
 /**
- * Checks the logbook for flights and connections that can't have happened (only flights with both UTC times):
+ * Checks the logbook for flights and connections that can't have happened (flights not cancelled, with departure and
+ * arrival known; gate times, actual when known):
  * - error (red circle with a white cross): flights that overlap; a change of airport that would need over [IMPOSSIBLE_KMH] in the gap; a flight
  *   averaging [FLIGHT_ERROR_KMH] or more (or arriving before it leaves);
  * - warning (⚠️): a gap shorter than a realistic connection — [CHECK_IN_MINUTES] plus ground travel at [GROUND_KMH]
  *   when the airports differ, [MIN_CONNECTION_MINUTES] at the same airport; a flight averaging [FLIGHT_WARNING_KMH]
- *   or more. Warnings can be silenced per flight (Flight.confirmed); errors can't.
+ *   or more. Warnings can be silenced per flight (Flight.confirmed); errors can't. Problems found only through
+ *   estimated scheduled times (Flight.scheduledEstimated) are warnings, not errors.
  */
 object Connections {
     const val IMPOSSIBLE_KMH = 200.0
@@ -54,33 +57,39 @@ object Connections {
 
     /** Issues per flight id; both flights of a pair get one. */
     fun check(flights: List<Flight>, ref: ReferenceData): Map<String, List<Issue>> {
-        val timed = flights.filter { it.depUtc != null && it.arrUtc != null }.sortedBy { it.depUtc }
+        val timed = flights.filter { !it.cancelled && dep(it) != null && arr(it) != null }.sortedBy { dep(it) }
         val out = mutableMapOf<String, MutableList<Issue>>()
         for (f in timed) flightSpeedIssue(f)?.let { out.getOrPut(f.id) { mutableListOf() } += it }
         var last: Flight? = null // the flight seen so far that lands last
         for (f in timed) {
             val l = last
-            if (l != null) pairIssue(l, f, ref)?.let { (level, kind, km, needed) ->
-                val gap = (f.depUtc!! - l.arrUtc!!) / 60_000
+            if (l != null) pairIssue(l, f, ref)?.let { (found, kind, km, needed) ->
+                // Found only through estimated times: worth a look, not an error.
+                val level = if (FlightTimes.arrivalEstimated(l) || FlightTimes.departureEstimated(f)) Level.WARNING else found
+                val gap = (dep(f)!! - arr(l)!!) / 60_000
                 val from = Format.code(l.arrivalIata, l.arrivalIcao)
                 val to = Format.code(f.departureIata, f.departureIcao)
                 out.getOrPut(l.id) { mutableListOf() } += Issue(level, kind, f, false, from, to, gap, km, needed)
                 out.getOrPut(f.id) { mutableListOf() } += Issue(level, kind, l, true, from, to, gap, km, needed)
             }
-            if (l == null || f.arrUtc!! > l.arrUtc!!) last = f
+            if (l == null || arr(f)!! > arr(l)!!) last = f
         }
         return out
     }
+
+    private fun dep(f: Flight) = FlightTimes.effectiveDeparture(f)
+    private fun arr(f: Flight) = FlightTimes.effectiveArrival(f)
 
     private data class Found(val level: Level, val kind: Kind, val km: Double, val needed: Int)
 
     /** The flight's own average speed over the great-circle distance. */
     private fun flightSpeedIssue(f: Flight): Issue? {
         if (f.distance <= 0) return null
-        val minutes = (f.arrUtc!! - f.depUtc!!) / 60_000
+        val minutes = (arr(f)!! - dep(f)!!) / 60_000
         val kmh = if (minutes <= 0) Double.POSITIVE_INFINITY else f.distance / (minutes / 60.0)
+        val estimated = FlightTimes.departureEstimated(f) || FlightTimes.arrivalEstimated(f)
         val level = when {
-            kmh >= FLIGHT_ERROR_KMH -> Level.ERROR
+            kmh >= FLIGHT_ERROR_KMH && !estimated -> Level.ERROR
             kmh >= FLIGHT_WARNING_KMH -> Level.WARNING
             else -> return null
         }
@@ -90,7 +99,7 @@ object Connections {
     }
 
     private fun pairIssue(first: Flight, next: Flight, ref: ReferenceData): Found? {
-        val gap = (next.depUtc!! - first.arrUtc!!) / 60_000
+        val gap = (dep(next)!! - arr(first)!!) / 60_000
         if (gap < 0) return Found(Level.ERROR, Kind.OVERLAP, 0.0, 0)
         if (FlightMerge.sameAirport(first.arrivalIata, first.arrivalIcao, next.departureIata, next.departureIcao)) {
             return if (gap < MIN_CONNECTION_MINUTES) Found(Level.WARNING, Kind.TOO_SHORT, 0.0, MIN_CONNECTION_MINUTES) else null

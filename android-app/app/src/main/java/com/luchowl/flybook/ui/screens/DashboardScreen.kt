@@ -103,7 +103,7 @@ private fun MonthlyChart(counts: List<Int>) {
 
 @Composable
 fun DashboardScreen(vm: FlybookViewModel = viewModel()) {
-    val flights by vm.flights.collectAsStateWithLifecycle()
+    val flights by vm.flownFlights.collectAsStateWithLifecycle() // cancelled flights are left out
 
     var selectedYear by remember { mutableIntStateOf(0) } // 0 = All
     var selectedAch by remember { mutableStateOf<Achievement?>(null) }

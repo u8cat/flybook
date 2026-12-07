@@ -17,6 +17,8 @@ object ImportCheck {
         val durationMismatches: List<DurationMismatch>,
         /** Imported flights now marked with an error or ⚠️ in My Flights. */
         val marked: Int,
+        /** Tracks restored from a backup. */
+        val tracks: Int = 0,
     ) {
         val added: Int get() = imported - merged - conflicts
     }

@@ -235,7 +235,7 @@ private fun RankingDetailScreen(
 
 @Composable
 fun StatsScreen(vm: FlybookViewModel = viewModel()) {
-    val flights by vm.flights.collectAsStateWithLifecycle()
+    val flights by vm.flownFlights.collectAsStateWithLifecycle() // cancelled flights are left out
     val issues by vm.flightIssues.collectAsStateWithLifecycle()
 
     val aircraft = remember(flights) { Stats.topAircraft(flights) }

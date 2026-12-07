@@ -139,21 +139,22 @@ class UtcTimesTest {
         assertEquals("13:00\u22121 · UTC\u221210:00", Format.arrivalDetail(f)) // lands the day before, by the clock
 
         Units.time = TimeMode.UTC
-        val shown = FlightTimes.forDisplay(f, inUtc = true)
-        assertEquals(day("2026-03-01"), shown.flightDate)
-        assertEquals("15:30 · UTC", Format.departureDetail(shown))
-        assertEquals("23:00 · UTC", Format.arrivalDetail(shown))
+        assertEquals(day("2026-03-02"), f.flightDate) // the same in UTC mode
+        assertEquals("15:30\u22121 · UTC", Format.departureDetail(f)) // the day before the flight date, in UTC
+        assertEquals("23:00\u22121 · UTC", Format.arrivalDetail(f))
     }
 
     @Test
-    fun shownDate_andDateStatistics_followTheTimeMode() {
-        // 00:30 on 1 January 2026 in Tokyo is still 2025 in UTC.
+    fun dateStatistics_stayTheSame_inBothTimeModes() {
+        // 00:30 on 1 January 2026 in Tokyo is still 2025 in UTC, but the flight date is 1 January 2026 either way.
         val f = Enricher.enrich(Flight(id = "1", flightDate = day("2026-01-01"), departureIata = "NRT", arrivalIata = "HKG",
             depHour = 0, depMinute = 30), all)
-        assertEquals(listOf(2026), Stats.years(listOf(FlightTimes.forDisplay(f, inUtc = false))))
-        assertEquals(listOf(2025), Stats.years(listOf(FlightTimes.forDisplay(f, inUtc = true))))
-        val noTime = Flight(id = "2", flightDate = day("2026-01-01"))
-        assertEquals(noTime, FlightTimes.forDisplay(noTime, inUtc = true)) // without a time, the date stays
+        Units.time = TimeMode.LOCAL
+        assertEquals(listOf(2026), Stats.years(listOf(f)))
+        assertEquals("00:30", Format.departureShort(f))
+        Units.time = TimeMode.UTC
+        assertEquals(listOf(2026), Stats.years(listOf(f)))
+        assertEquals("15:30\u22121 UTC", Format.departureShort(f))
     }
 
     @Test
@@ -164,8 +165,8 @@ class UtcTimesTest {
         val kept = Enricher.enrich(Flight(id = "2", flightDate = day("2026-05-01"), departureIata = "LOS",
             arrivalIata = "CDG", depHour = 10, depMinute = 0), all)
         val csv = Csv.serialize(listOf(f, kept))
-        assertTrue(csv.lines()[0].startsWith("Flight Date (UTC),"))
-        assertTrue(csv.lines()[0].contains("Dep Time (UTC),Arr Time (UTC)"))
+        assertTrue(csv.lines()[0].startsWith("Flight Date,"))
+        assertTrue(csv.lines()[0].contains("Scheduled Dep Time (UTC),Scheduled Arr Time (UTC)"))
         assertTrue(csv.contains("2026-01-15 20:00,2026-01-16 07:00"))
         assertTrue(csv.contains("10:00 local"))
         assertTrue(Csv.declaresUtc(csv))

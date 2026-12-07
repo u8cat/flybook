@@ -28,6 +28,7 @@ class FlightMergeTest {
         assertEquals(listOf("a", "b"), plan.merged.map { it.id })
         assertTrue(plan.conflicts.isEmpty())
         assertTrue(plan.added.isEmpty())
+        assertEquals(mapOf("x" to "a", "y" to "b"), plan.matched) // so a backup's tracks can follow their flights
     }
 
     @Test

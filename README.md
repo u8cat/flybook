@@ -9,7 +9,7 @@
     <img src="https://github.com/u8cat/flybook/actions/workflows/build.yml/badge.svg?branch=main" alt="Build">
   </a>
   <a href="https://github.com/u8cat/flybook/releases">
-    <img src="https://img.shields.io/badge/version-v1.0.5%2Bu8cat.1-blue" alt="Version">
+    <img src="https://img.shields.io/badge/version-v1.0.5%2Bu8cat.2-blue" alt="Version">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/github/license/u8cat/flybook" alt="License: MIT">
@@ -23,7 +23,7 @@
 
 ## Features
 
-- **Log flights** — capture date, flight number, airline, departure/arrival airports, aircraft, registration, seat, seat type, cabin class, flight reason, times, distance, and notes.
+- **Log flights** — capture date, flight number, airline, departure/arrival airports, aircraft, registration, seat, seat type, cabin class, flight reason, scheduled (or estimated) and actual times with takeoff and landing, each with its own date, terminals, gates, runways, baggage belt, booking reference, price, operating airline, cancellations and diversions, distance, and notes. Attach a GPX or KML track: its length becomes the flight's distance, and a timed track fills in the actual times, plus the runways and gates via OpenStreetMap if you allow online lookups.
 - **Smart auto-enrichment** — enter just the airport IATA/ICAO codes and airline, and Flybook fills in the rest from bundled reference data: airport names, cities, countries, airline names, aircraft names, and even computes the distance (geodesic on the WGS-84 ellipsoid) and estimated duration.
 - **Dashboard** — at-a-glance stats (flights, distance, time in air, airlines, countries, airports) plus a monthly activity chart and a collection of unlockable achievements.
 - **Your Flight Story** — a "wrapped"-style review of your flying history.
@@ -31,8 +31,8 @@
 - **Flight map** — optional 2D map (osmdroid) with multiple base styles (Standard, Satellite, Terrain, Minimal, Dark), geodesic route lines, and color customization.
 - **Data checks** — My Flights marks impossible data (overlapping flights, connections or flight speeds no aircraft or traveller could manage) with an error marker, and doubtful connections or speeds with ⚠️, which you can confirm as accurate.
 - **Stats & rankings** — drill into most-flown aircraft, airlines, routes, airports, tail registrations, seats, and countries, with averages, longest haul, and more highlights.
-- **Units & time zones** — show distances in kilometres, miles or nautical miles, speeds in km/h, mph or knots, and dates and times in local time (with each airport's UTC offset) or UTC; lists and statistics follow. Times are always stored in UTC.
-- **Import / Export** — export your logbook as CSV (times in UTC) or JSON, or import an existing CSV using the my.flightradar24.com export format (also compatible with Flybook's own export), choosing whether its times are local or UTC. Adding a file merges flights you already have; when details differ, you choose to keep the existing entry, override it, keep both, or compare field by field.
+- **Units & time zones** — show distances in kilometres, miles or nautical miles, speeds in km/h, mph or knots, and times in local time (with each airport's UTC offset) or UTC. A flight's date is the local date of its scheduled departure, as flight trackers show it, in either mode, so statistics by date stay the same. Times are always stored in UTC.
+- **Import / Export** — export your logbook as CSV (times in UTC) or JSON, or as a full ZIP backup that also holds your attached track files and restores everything exactly. Import a ZIP backup, or an existing CSV using the my.flightradar24.com export format (also compatible with Flybook's own export), choosing whether its times are local or UTC. Adding a file merges flights you already have; when details differ, you choose to keep the existing entry, override it, keep both, or compare field by field.
 - **Fully offline & private** — all data is stored locally on-device (Room database). No account, no cloud, no tracking.
 
 ## Screenshots
@@ -80,7 +80,7 @@ cd android-app
 ./gradlew assembleDebug
 ```
 
-The debug APK will be produced at `android-app/app/build/outputs/apk/debug/flybook-<version>-debug.apk`.
+The debug APK will be produced at `android-app/app/build/outputs/apk/debug/flybook-<version>-debug.apk`. It installs as **Flybook Debug** (`com.u8cat.flybook.debug`), next to the release build and with its own data.
 
 ### Run
 
@@ -96,8 +96,8 @@ Flybook is built around your privacy:
 
 - **100% local** — your logbook lives in a local database (Room) on your device. Nothing is ever uploaded.
 - **No account, no cloud, no tracking** — there is no sign-in, no analytics, and no third-party SDKs collecting your data.
-- **Works offline** — the app is fully functional without an internet connection. The default 3D globe needs no network at all; the only network access is the optional 2D map fetching tiles from public OpenStreetMap-based tile servers (and only when you switch to it).
-- **You own your data** — export your logbook anytime as CSV or JSON, and delete it all from the app whenever you like.
+- **Works offline** — the default 3D globe needs no network at all; the internet is used only for two optional features: the 2D map fetches tiles from public OpenStreetMap-based tile servers when you switch to it, and when you attach a flight track and allow online lookups, the coordinates at the airports where it takes off, lands, stops, starts and ends (only points within 6 km of an airport) are sent to an OpenStreetMap Overpass API server (overpass-api.de, or VK's maps.vk.com when that one is busy) to find runways and gates. Your logbook itself is never uploaded.
+- **You own your data** — export your logbook anytime as CSV, JSON or a full ZIP backup with your tracks, and delete it all from the app whenever you like.
 
 ## Project Structure
 

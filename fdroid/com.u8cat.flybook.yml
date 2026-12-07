@@ -4,7 +4,8 @@ AntiFeatures:
       tile servers.
   TetheredNet:
     en-US: Map tiles always come from the baked-in OpenStreetMap, OpenTopoMap, CARTO
-      and USGS endpoints; the tile server URL cannot be changed in the app.
+      and USGS endpoints, and optional runway/gate lookups from the baked-in Overpass API
+      servers (overpass-api.de, falling back to maps.vk.com); these URLs cannot be changed in the app.
 Categories:
   - Science & Education
 License: MIT
@@ -26,8 +27,7 @@ Builds:
     gradle:
       - yes
 
-# Fill in the SHA-256 fingerprint of the release signing certificate once a release keystore exists.
-# AllowedAPKSigningKeys:
+AllowedAPKSigningKeys: 84b4628a730f90d62e98a059c4bdedc9161499f0f90a2f5d117d190c80dba2fe
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

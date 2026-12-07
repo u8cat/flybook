@@ -21,29 +21,30 @@ android {
         applicationId = "com.u8cat.flybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6001 // upstream versionCode * 1000 + u8cat task number (task 6.1)
+        versionCode = 6002 // upstream versionCode * 1000 + u8cat task number (task 6.2)
         versionName = "1.0.5"
-        versionNameSuffix = "+u8cat.1"
+        versionNameSuffix = "+u8cat.2"
     }
 
     signingConfigs {
         create("release") {
-            if (keystoreProperties.isNotEmpty()) {
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-            }
+            // From ../keystore.properties (not in git). Release builds are always signed with it: without it they fail
+            // (AGP reports the missing settings), while debug builds still work.
+            keystoreProperties.getProperty("storeFile")?.let { storeFile = file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
         }
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release build, as "Flybook Debug" (src/debug/res) with its own data.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
-            // Without ../keystore.properties (e.g. a fresh clone) build an unsigned release APK instead of failing.
-            if (keystoreProperties.isNotEmpty()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
