@@ -6,8 +6,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.luchowl.flybook.util.Groups
 
-@Database(entities = [Flight::class, FlightTrack::class], version = 5, exportSchema = false)
+@Database(entities = [Flight::class, FlightTrack::class], version = 6, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun flightDao(): FlightDao
     abstract fun trackDao(): TrackDao
@@ -63,6 +64,33 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 (app 6003): `purchaseDate`; `grouped`, a flight connected to the one before it (see util/Groups). Set
+         * here by the connection rule for the flights already logged; after that only the user changes it.
+         */
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE flights ADD COLUMN purchaseDate INTEGER")
+                db.execSQL("ALTER TABLE flights ADD COLUMN grouped INTEGER NOT NULL DEFAULT 0")
+                val legs = mutableListOf<Groups.Leg>()
+                db.query(
+                    "SELECT id, departureIata, departureIcao, arrivalIata, arrivalIcao, depUtc, arrUtc, actualDepUtc, " +
+                        "actualArrUtc, bookingReference, cancelled, flightDate FROM flights"
+                ).use { c ->
+                    fun long(i: Int): Long? = if (c.isNull(i)) null else c.getLong(i)
+                    while (c.moveToNext()) {
+                        legs += Groups.Leg(
+                            id = c.getString(0), fromIata = c.getString(1), fromIcao = c.getString(2),
+                            toIata = c.getString(3), toIcao = c.getString(4),
+                            dep = long(7) ?: long(5), arr = long(8) ?: long(6),
+                            booking = c.getString(9), cancelled = c.getInt(10) != 0, flightDate = c.getLong(11),
+                        )
+                    }
+                }
+                for (id in Groups.connectedIds(legs)) db.execSQL("UPDATE flights SET grouped = 1 WHERE id = ?", arrayOf<Any>(id))
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -70,7 +98,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "flybook.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

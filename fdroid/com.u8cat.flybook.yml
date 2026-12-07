@@ -4,8 +4,9 @@ AntiFeatures:
       tile servers.
   TetheredNet:
     en-US: Map tiles always come from the baked-in OpenStreetMap, OpenTopoMap, CARTO
-      and USGS endpoints, and optional runway/gate lookups from the baked-in Overpass API
-      servers (overpass-api.de, falling back to maps.vk.com); these URLs cannot be changed in the app.
+      and USGS endpoints, optional runway/gate lookups from the baked-in Overpass API
+      servers (overpass-api.de, falling back to maps.vk.com), and optional exchange rates from
+      Frankfurter (api.frankfurter.dev); these URLs cannot be changed in the app.
 Categories:
   - Science & Education
 License: MIT

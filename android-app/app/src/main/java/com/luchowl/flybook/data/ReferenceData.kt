@@ -58,7 +58,21 @@ class ReferenceData(
     /** Entries whose codes stopped applying (they have a validTo), by IATA and ICAO. */
     private val airportHistory: Map<String, List<Airport>> = emptyMap(),
     private val airlineHistory: Map<String, List<Airline>> = emptyMap(),
+    /** Typical taxi times by airport, for estimating gate times from takeoff and landing. */
+    val taxiTimes: TaxiTimes = TaxiTimes(),
+    /** Continent code (AF, AN, AS, EU, NA, OC, SA) by country name as in airports.json. */
+    private val continents: Map<String, String> = emptyMap(),
 ) {
+    /**
+     * The continent of [airport]: its country's, except that Russia east of the Urals (60° E) is Asia and the
+     * European side of Istanbul (west of 29° E) is Europe. Null when the country is unknown.
+     */
+    fun continent(airport: Airport): String? = when {
+        airport.country == "Russia" -> if (airport.lon > 60.0) "AS" else "EU"
+        airport.country == "Turkey" -> if (airport.lon < 29.0) "EU" else "AS"
+        else -> continents[airport.country]
+    }
+
     /** Today's entry for [code], ignoring dates (or its most recent past one if the code has since moved on). */
     fun airport(code: String?): Airport? =
         code?.uppercase(Locale.ROOT)?.let { airports[it] ?: airportHistory[it]?.maxByOrNull { a -> a.validTo ?: 0L } }
@@ -211,7 +225,15 @@ class ReferenceData(
             val (airports, airportHistory) = parseAirportsWithHistory(readAsset(context, "airports.json"))
             val (airlines, airlineHistory) = parseAirlines(readAsset(context, "airlines.json"))
             val planes = parsePlanes(readAsset(context, "planes.json"))
-            return ReferenceData(airports, airlines, planes, airportHistory, airlineHistory)
+            val taxi = TaxiTimes.parse(readAsset(context, "taxi-times.json"))
+            val continents = parseContinents(readAsset(context, "continents.json"))
+            return ReferenceData(airports, airlines, planes, airportHistory, airlineHistory, taxi, continents)
+        }
+
+        /** continents.json: {"countries": {"France": "EU", …}}. */
+        internal fun parseContinents(json: String): Map<String, String> {
+            val o = JSONObject(json).optJSONObject("countries") ?: return emptyMap()
+            return o.keys().asSequence().associateWith { o.getString(it) }
         }
 
         private fun readAsset(context: Context, name: String): String =

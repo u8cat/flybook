@@ -61,6 +61,7 @@ import com.luchowl.flybook.ui.FlybookViewModel
 import com.luchowl.flybook.ui.ScreenTopBar
 import com.luchowl.flybook.ui.globe.GlobeView
 import com.luchowl.flybook.util.FlightRoute
+import com.luchowl.flybook.util.Online
 import com.luchowl.flybook.util.Stats
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
@@ -243,6 +244,13 @@ private fun MapSettingsPanel(
             listOf("globe" to "3D globe (offline)", "map" to "2D map (online tiles)").forEach { (id, name) ->
                 OptionRow(name, selected = viewId == id) { onView(id) }
             }
+            if (viewId == "map" && !Online.isOn(Online.Service.MAP_TILES)) {
+                Text(
+                    "Map tiles are off: the 2D map shows only areas you have viewed before. Turn them on in Settings → Online services.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (viewId == "map") {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -362,6 +370,8 @@ private fun OsmdroidMap(
                 resumed = true
             }
             val style = tileStyles.first { it.id == tileId }
+            // Settings → Online services: without map tiles, only tiles saved before are shown.
+            it.setUseDataConnection(Online.isOn(Online.Service.MAP_TILES))
             if (appliedTile != tileId) {
                 it.setTileSource(style.source)
                 appliedTile = tileId

@@ -69,7 +69,13 @@ object Backup {
     }
 
     /** An opened backup: its flights, and its tracks to read while it is open. */
-    class Archive internal constructor(private val zip: ZipFile, val flights: List<Flight>, val tracks: List<Track>) : Closeable {
+    class Archive internal constructor(
+        private val zip: ZipFile,
+        val flights: List<Flight>,
+        val tracks: List<Track>,
+        /** The backup says which flights are connections (made by app 6003 or later); else the importer sets them. */
+        val connectionsKnown: Boolean = true,
+    ) : Closeable {
         override fun close() = zip.close()
     }
 
@@ -104,7 +110,8 @@ object Backup {
                 val name = t.optString("name").ifBlank { path.substringAfterLast('/') }
                 Track(flightId, name, path.substringAfterLast('/')) { read(zip, trackEntry, maxEntryBytes) }
             }
-            return Archive(zip, flights, tracks)
+            val connectionsKnown = (0 until flightsJson.length()).all { flightsJson.getJSONObject(it).has("grouped") }
+            return Archive(zip, flights, tracks, connectionsKnown)
         } catch (e: Exception) {
             zip.close()
             throw e as? Invalid ?: Invalid("This backup is damaged: ${e.message}")
@@ -206,6 +213,7 @@ object Backup {
         put("bookingReference", f.bookingReference)
         putIfKnown("price", f.price)
         put("priceCurrency", f.priceCurrency)
+        putIfKnown("purchaseDate", f.purchaseDate)
         put("cancelled", f.cancelled)
         put("divertedTo", f.divertedTo)
         put("operatingAirlineCode", f.operatingAirlineCode)
@@ -213,6 +221,7 @@ object Backup {
         put("operatingFlightNumber", f.operatingFlightNumber)
         putIfKnown("trackDistance", f.trackDistance)
         put("scheduledEstimated", f.scheduledEstimated)
+        put("grouped", f.grouped)
         putIfKnown("arrLocalDate", f.arrLocalDate)
     }
 
@@ -276,6 +285,7 @@ object Backup {
             bookingReference = str("bookingReference"),
             price = double("price"),
             priceCurrency = str("priceCurrency"),
+            purchaseDate = long("purchaseDate"),
             cancelled = o.optBoolean("cancelled"),
             divertedTo = str("divertedTo"),
             operatingAirlineCode = str("operatingAirlineCode"),
@@ -284,6 +294,7 @@ object Backup {
             trackDistance = double("trackDistance"),
             scheduledEstimated = o.optBoolean("scheduledEstimated"),
             arrLocalDate = long("arrLocalDate"),
+            grouped = o.optBoolean("grouped"),
         )
     }
 }

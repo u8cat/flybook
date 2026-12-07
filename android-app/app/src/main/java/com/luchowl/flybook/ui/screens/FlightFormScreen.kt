@@ -35,6 +35,9 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -236,7 +239,7 @@ private fun utcDateMillis(y: Int, m: Int, d: Int): Long =
 fun FlightFormScreen(
     ref: ReferenceData?,
     editing: Flight?,
-    onSave: (Flight) -> Unit,
+    onSave: (flight: Flight, connectionChosen: Boolean) -> Unit, // connectionChosen: the user changed "Connection flight"
     onCancel: () -> Unit,
     hasWarnings: Boolean = false, // the flight shows ⚠️, which the user may confirm away
 ) {
@@ -279,7 +282,10 @@ fun FlightFormScreen(
     var booking by remember { mutableStateOf(editing?.bookingReference ?: "") }
     var price by remember { mutableStateOf(editing?.price?.let { Format.plainAmount(it) } ?: "") }
     var priceCurrency by remember { mutableStateOf(editing?.priceCurrency ?: "") }
+    var purchaseDate by remember { mutableStateOf(editing?.purchaseDate) }
     var cancelled by remember { mutableStateOf(editing?.cancelled ?: false) }
+    var grouped by remember { mutableStateOf(editing?.grouped ?: false) }
+    var groupedTouched by remember { mutableStateOf(false) }
     var estimated by remember { mutableStateOf(editing?.scheduledEstimated ?: false) }
     // Each time's date as picked (UTC-midnight millis of the date in the zone the times are typed in), in
     // FlightTimes.Kind order, or null: automatic, following the flight date and the other times (FlightTimes.formDates).
@@ -408,6 +414,7 @@ fun FlightFormScreen(
             bookingReference = booking.trim().uppercase(Locale.ROOT),
             price = paid?.first,
             priceCurrency = if (paid == null) "" else priceCurrency.trim().uppercase(Locale.ROOT).ifEmpty { paid.second },
+            purchaseDate = purchaseDate,
             cancelled = cancelled,
             divertedTo = Csv.extractCode(divertedTo).ifEmpty { divertedTo.trim().uppercase(Locale.ROOT) },
             operatingAirlineCode = operatingCode,
@@ -416,8 +423,9 @@ fun FlightFormScreen(
             confirmed = confirmed,
             trackDistance = editing?.trackDistance, // the track stays attached
             scheduledEstimated = estimated,
+            grouped = grouped,
         )
-        onSave(flight)
+        onSave(flight, groupedTouched)
     }
 
     Scaffold(
@@ -511,20 +519,8 @@ fun FlightFormScreen(
                     TimeField("Time", times[i], { times[i] = it }, Modifier.weight(1f))
                 }
                 if (kind == FlightTimes.Kind.SCHEDULED_ARRIVAL) {
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(value = estimated, onValueChange = { estimated = it }, role = Role.Checkbox),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = estimated, onCheckedChange = null)
-                        Column(Modifier.padding(start = 8.dp)) {
-                            Text("Estimated")
-                            Text(
-                                "The scheduled times are estimates, e.g. for an old flight added from memory.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    CheckRow("Estimated", estimated, { estimated = it },
+                        info = "The scheduled times are estimates, for example for an old flight added from memory.")
                 }
             }
 
@@ -540,16 +536,22 @@ fun FlightFormScreen(
                 SmallField("Gate", arrGate, { arrGate = it }, Modifier.weight(1f))
                 SmallField("Runway", arrRunway, { arrRunway = it }, Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallField("Baggage belt", baggageBelt, { baggageBelt = it }, Modifier.weight(1f))
-                SmallField("Booking ref.", booking, { booking = it }, Modifier.weight(1f))
-            }
+            SmallField("Baggage belt", baggageBelt, { baggageBelt = it }, Modifier.fillMaxWidth())
+            // A connection flight continues the trip of the flight before it, whose price and booking reference
+            // cover the whole trip; values it already has are kept (and marked ⚠️).
+            CheckRow(
+                "Connection flight", grouped, { grouped = it; groupedTouched = true },
+                info = "Part of the same trip as the flight before it. The trip's booking reference and price go on its first flight." +
+                    if (editing == null) " For a new flight this is ticked automatically if it connects, unless you change it." else "",
+            )
+            SmallField("Booking ref.", booking, { booking = it }, Modifier.fillMaxWidth(), enabled = !grouped)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = price,
                     onValueChange = { price = it },
                     label = { Text("Price") },
                     singleLine = true,
+                    enabled = !grouped,
                     isError = price.isNotBlank() && Format.parsePrice(price) == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
@@ -560,22 +562,28 @@ fun FlightFormScreen(
                     label = { Text("Currency") },
                     placeholder = { Text("e.g. CNY") },
                     singleLine = true,
+                    enabled = !grouped,
                     isError = priceCurrency.isNotBlank() && !priceCurrency.matches(Regex("[A-Z]{3}")),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.weight(1f),
                 )
             }
+            DateField(
+                "Purchase date",
+                purchaseDate,
+                onPick = { showDatePicker(purchaseDate ?: shownFlightDate) { purchaseDate = it } },
+                modifier = Modifier.fillMaxWidth(),
+                onAutomatic = purchaseDate?.let { { purchaseDate = null } },
+                clearDescription = "Clear the purchase date",
+                supporting = "When the ticket was bought",
+                enabled = !grouped,
+            )
 
             AutoCompleteField("Operating airline (codeshare)", operatingAirline, { operatingAirline = it }, airlineOpts)
             SmallField("Operating flight number", operatingNumber, { operatingNumber = it }, Modifier.fillMaxWidth())
 
-            Row(
-                Modifier.fillMaxWidth().toggleable(value = cancelled, onValueChange = { cancelled = it }, role = Role.Checkbox),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = cancelled, onCheckedChange = null)
-                Text("Cancelled (left out of statistics and the map)", modifier = Modifier.padding(start = 8.dp))
-            }
+            CheckRow("Cancelled", cancelled, { cancelled = it },
+                info = "Cancelled flights stay in your list but are left out of statistics and the map.")
             AutoCompleteField("Diverted to", divertedTo, { divertedTo = it }, airportOpts)
 
             OutlinedTextField(
@@ -586,22 +594,8 @@ fun FlightFormScreen(
             )
 
             if (hasWarnings || confirmed) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = confirmed, onValueChange = { confirmed = it }, role = Role.Checkbox),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = confirmed, onCheckedChange = null)
-                    Column(Modifier.padding(start = 8.dp)) {
-                        Text("Confirm data is accurate")
-                        Text(
-                            "Hides this flight's \u26A0\uFE0F warnings. Errors can't be hidden; fix the data instead.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                CheckRow("Confirm data is accurate", confirmed, { confirmed = it },
+                    info = "Hides this flight's \u26A0\uFE0F warnings. Errors can't be hidden; fix the data instead.")
             }
 
             Button(
@@ -650,22 +644,25 @@ private fun DateField(
     modifier: Modifier = Modifier,
     onAutomatic: (() -> Unit)? = null,
     supporting: String? = null,
+    clearDescription: String = "Date from the other times",
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    LaunchedEffect(interaction) {
-        interaction.interactions.collect { if (it is PressInteraction.Release) onPick() }
+    LaunchedEffect(interaction, enabled) {
+        interaction.interactions.collect { if (it is PressInteraction.Release && enabled) onPick() }
     }
     OutlinedTextField(
         value = date?.let { Format.iso(it) }.orEmpty(),
         onValueChange = {},
         readOnly = true,
+        enabled = enabled,
         singleLine = true,
         label = { Text(label) },
         supportingText = supporting?.let { { Text(it) } },
         trailingIcon = {
             if (onAutomatic != null) {
                 IconButton(onClick = onAutomatic, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Date from the other times")
+                    Icon(Icons.Default.Close, contentDescription = clearDescription)
                 }
             } else {
                 Icon(Icons.Default.DateRange, contentDescription = null)
@@ -676,9 +673,35 @@ private fun DateField(
     )
 }
 
+/** A checkbox with its label; the (i) button next to it explains it in a dialog. */
 @Composable
-private fun SmallField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier)
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, info: String) {
+    var showInfo by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).toggleable(value = checked, onValueChange = onChange, role = Role.Checkbox),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = checked, onCheckedChange = null)
+            Text(label, modifier = Modifier.padding(start = 8.dp))
+        }
+        IconButton(onClick = { showInfo = true }) {
+            Icon(Icons.Outlined.Info, contentDescription = "About \"$label\"", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text(label) },
+            text = { Text(info) },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("OK") } },
+        )
+    }
+}
+
+@Composable
+private fun SmallField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, enabled = enabled, modifier = modifier)
 }
 
 /**

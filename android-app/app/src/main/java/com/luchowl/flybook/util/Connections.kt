@@ -14,7 +14,10 @@ import kotlin.math.roundToInt
  * - warning (⚠️): a gap shorter than a realistic connection — [CHECK_IN_MINUTES] plus ground travel at [GROUND_KMH]
  *   when the airports differ, [MIN_CONNECTION_MINUTES] at the same airport; a flight averaging [FLIGHT_WARNING_KMH]
  *   or more. Warnings can be silenced per flight (Flight.confirmed); errors can't. Problems found only through
- *   estimated scheduled times (Flight.scheduledEstimated) are warnings, not errors.
+ *   estimated scheduled times (Flight.scheduledEstimated) are warnings, not errors;
+ * - connected flights (Flight.grouped, see [Groups]): an error when the flight before doesn't land where the connected
+ *   one leaves (or there is none); a warning when a connected flight has its own price or booking reference, which
+ *   belong to the trip's first flight.
  */
 object Connections {
     const val IMPOSSIBLE_KMH = 200.0
@@ -25,7 +28,7 @@ object Connections {
     const val FLIGHT_WARNING_KMH = 1000.0
 
     enum class Level { ERROR, WARNING }
-    enum class Kind { FLIGHT_SPEED, OVERLAP, TOO_FAST, TOO_SHORT }
+    enum class Kind { FLIGHT_SPEED, OVERLAP, TOO_FAST, TOO_SHORT, TRIP_PAYMENT, TRIP_BREAK }
 
     /**
      * One problem. For a connection, [other] is the flight before or after it, [from] is where the earlier flight
@@ -60,6 +63,7 @@ object Connections {
         val timed = flights.filter { !it.cancelled && dep(it) != null && arr(it) != null }.sortedBy { dep(it) }
         val out = mutableMapOf<String, MutableList<Issue>>()
         for (f in timed) flightSpeedIssue(f)?.let { out.getOrPut(f.id) { mutableListOf() } += it }
+        groupIssues(flights, out)
         var last: Flight? = null // the flight seen so far that lands last
         for (f in timed) {
             val l = last
@@ -75,6 +79,25 @@ object Connections {
             if (l == null || arr(f)!! > arr(l)!!) last = f
         }
         return out
+    }
+
+    /** Connected flights: a price or booking reference of their own; a flight before that lands elsewhere. */
+    private fun groupIssues(flights: List<Flight>, out: MutableMap<String, MutableList<Issue>>) {
+        if (flights.none { it.grouped && !it.cancelled }) return
+        val previous = Groups.previousOf(flights)
+        for (f in flights) {
+            if (!f.grouped || f.cancelled) continue
+            val prev = previous[f.id]
+            val from = prev?.let { Format.code(it.arrivalIata, it.arrivalIcao) }.orEmpty()
+            val to = Format.code(f.departureIata, f.departureIcao)
+            val gap = prev?.let { p -> arr(p)?.let { a -> dep(f)?.let { d -> (d - a) / 60_000 } } } ?: 0L
+            if (f.price != null || f.bookingReference.isNotBlank()) {
+                out.getOrPut(f.id) { mutableListOf() } += Issue(Level.WARNING, Kind.TRIP_PAYMENT, prev, true, from, to, gap, 0.0, 0)
+            }
+            if (prev == null || !FlightMerge.sameAirport(prev.arrivalIata, prev.arrivalIcao, f.departureIata, f.departureIcao)) {
+                out.getOrPut(f.id) { mutableListOf() } += Issue(Level.ERROR, Kind.TRIP_BREAK, prev, true, from, to, gap, 0.0, 0)
+            }
+        }
     }
 
     private fun dep(f: Flight) = FlightTimes.effectiveDeparture(f)

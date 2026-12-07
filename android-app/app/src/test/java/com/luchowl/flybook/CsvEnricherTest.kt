@@ -142,28 +142,15 @@ class CsvEnricherTest {
     }
 
     @Test
-    fun topSeats_countsRepeatedSeats() {
+    fun seatPositions_countWindowMiddleAisle_inThatOrder() {
         val flights = listOf(
-            Flight(id = "1", flightDate = 0L, seatNumber = "22A"),
-            Flight(id = "2", flightDate = 0L, seatNumber = "22A"),
-            Flight(id = "3", flightDate = 0L, seatNumber = "1C"),
+            Flight(id = "1", flightDate = 0L, seatNumber = "22A", seatType = "Aisle"),
+            Flight(id = "2", flightDate = 0L, seatNumber = "22A", seatType = "Window"),
+            Flight(id = "3", flightDate = 0L, seatNumber = "1C", seatType = "Aisle"),
+            Flight(id = "4", flightDate = 0L, seatNumber = "9B"),
         )
-        val seats = Stats.topSeats(flights)
-        assertEquals(2, seats.size)
-        assertEquals("22A", seats[0].label)
-        assertEquals(2, seats[0].count)
-    }
-
-    @Test
-    fun achievements_includeFunBadges() {
-        val flights = (1..100).map {
-            Flight(id = "$it", flightDate = 0L, seatNumber = "22A", depHour = if (it % 2 == 0) 6 else 23)
-        }
-        val achs = Stats.achievements(flights)
-        assertTrue("early5 should be unlocked", achs.any { it.id == "early5" && it.unlocked })
-        assertTrue("night5 should be unlocked", achs.any { it.id == "night5" && it.unlocked })
-        assertTrue("seat5 should be unlocked", achs.any { it.id == "seat5" && it.unlocked })
-        assertTrue("milestone100 should be unlocked", achs.any { it.id == "milestone100" && it.unlocked })
+        val seats = Stats.seatPositions(flights)
+        assertEquals(listOf("Window" to 1, "Aisle" to 2), seats.map { it.label to it.count })
     }
 
     @Test

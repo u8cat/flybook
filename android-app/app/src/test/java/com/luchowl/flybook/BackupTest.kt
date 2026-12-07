@@ -35,10 +35,10 @@ class BackupTest {
         actualDepUtc = 1_709_478_060_000L, actualArrUtc = 1_709_534_280_000L, takeoffUtc = 1_709_479_020_000L,
         landingUtc = 1_709_533_260_000L, actualDepLocal = 601, actualArrLocal = 878, takeoffLocal = 617, landingLocal = 861,
         depTerminal = "Terminal 1", depGate = "Z25", depRunway = "25C", arrTerminal = "T1", arrGate = "7",
-        arrRunway = "04L", baggageBelt = "12", bookingReference = "ABC123", price = 1234.5, priceCurrency = "CNY",
+        arrRunway = "04L", baggageBelt = "12", bookingReference = "ABC123", price = 1234.5, priceCurrency = "CNY", purchaseDate = 1_708_300_800_000L,
         cancelled = true, divertedTo = "BOS",
         operatingAirlineCode = "UA", operatingAirlineName = "United Airlines", operatingFlightNumber = "UA9001",
-        trackDistance = 11500.123, scheduledEstimated = true, arrLocalDate = 1_709_510_400_000L,
+        trackDistance = 11500.123, scheduledEstimated = true, arrLocalDate = 1_709_510_400_000L, grouped = true,
     )
 
     private val gpx = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>""" +

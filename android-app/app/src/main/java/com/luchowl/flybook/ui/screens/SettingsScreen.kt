@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,7 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import com.luchowl.flybook.util.OpenStreetMap
+import com.luchowl.flybook.util.ExchangeRates
+import com.luchowl.flybook.util.Online
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Modifier
@@ -230,6 +234,13 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                         Units.time = it
                         Units.save(context)
                     }
+                    CurrencyRow(
+                        selected = Units.currency,
+                        used = remember(flights) { flights.map { it.priceCurrency }.filter { it.length == 3 }.toSet() },
+                    ) {
+                        Units.currency = it
+                        Units.save(context)
+                    }
                     Text(
                         "Times are always stored in UTC. In local time, flight details also show each airport's UTC offset.",
                         style = MaterialTheme.typography.bodySmall,
@@ -240,26 +251,40 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
 
             PanelCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Online lookups", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = OpenStreetMap.allowed == true,
-                                onValueChange = { OpenStreetMap.save(context, it) },
-                                role = Role.Switch,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Runways and gates from OpenStreetMap")
-                            Text(
-                                "When you attach a track, sends the coordinates where it takes off, lands, starts and ends to overpass-api.de (or maps.vk.com when it is busy).",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    Text("Online services", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (Online.allOff) "Flybook is fully offline. Each of these open services is optional:"
+                        else "Flybook uses only the services turned on here:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    for (service in Online.Service.entries) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = Online.isOn(service),
+                                    onValueChange = { Online.set(context, service, it) },
+                                    role = Role.Switch,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(service.title)
+                                Text(
+                                    service.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(checked = Online.isOn(service), onCheckedChange = null)
                         }
-                        Switch(checked = OpenStreetMap.allowed == true, onCheckedChange = null)
+                    }
+                    if (!Online.allOff) {
+                        OutlinedButton(
+                            onClick = { for (service in Online.Service.entries) Online.set(context, service, false) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Stay fully offline") }
                     }
                 }
             }
@@ -337,7 +362,9 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Your logbook is stored on this device; there is no account. The internet is used only for the optional 2D map and OpenStreetMap lookups.",
+                        "Your logbook stays on this device; there is no account. Data: emission factors from the UK government " +
+                            "(contains public sector information licensed under the Open Government Licence v3.0), taxi times " +
+                            "from the US Bureau of Transportation Statistics, exchange rates from Frankfurter, continents from OurAirports.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -381,7 +408,7 @@ fun SettingsScreen(vm: FlybookViewModel = viewModel()) {
             pendingImport = null
             scope.launch {
                 val flights = withContext(Dispatchers.Default) { Csv.parseFlights(pending.text, pending.utc) }
-                val report = vm.importFlights(flights, replace)
+                val report = vm.importFlights(flights, replace, connectionsKnown = Csv.declaresConnections(pending.text))
                 message = buildString {
                     if (replace) {
                         append("Replaced logbook with ${report.imported} flights.")
@@ -545,6 +572,35 @@ private fun <T : UnitChoice> UnitRow(title: String, options: List<T>, selected: 
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
                 ) { Text(option.short) }
             }
+        }
+    }
+}
+
+/**
+ * The currency statistics show prices in: none (totals per currency), or one of the major currencies with exchange rates
+ * ([ExchangeRates.CURRENCIES]) or one the logbook uses. Converting needs the exchange-rate service (Online services).
+ */
+@Composable
+private fun CurrencyRow(selected: String, used: Set<String>, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val options = (ExchangeRates.CURRENCIES + used).toSortedSet().toList()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Currency for prices", style = MaterialTheme.typography.labelLarge)
+        Box {
+            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(selected.ifEmpty { "None: totals in each currency" })
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text("None: totals in each currency") }, onClick = { onSelect(""); open = false })
+                for (code in options) DropdownMenuItem(text = { Text(code) }, onClick = { onSelect(code); open = false })
+            }
+        }
+        if (selected.isNotEmpty() && !Online.isOn(Online.Service.EXCHANGE_RATES)) {
+            Text(
+                "Prices in other currencies are converted only with exchange rates: turn them on under Online services.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -15,6 +15,11 @@ import com.luchowl.flybook.util.Backup
 import com.luchowl.flybook.util.Connections
 import com.luchowl.flybook.util.FlightFields
 import com.luchowl.flybook.util.FlightMerge
+import com.luchowl.flybook.util.ExchangeRates
+import com.luchowl.flybook.util.Groups
+import com.luchowl.flybook.util.Milestones
+import com.luchowl.flybook.util.Online
+import com.luchowl.flybook.util.Units
 import com.luchowl.flybook.util.ImportCheck
 import com.luchowl.flybook.util.Format
 import com.luchowl.flybook.util.OpenStreetMap
@@ -24,10 +29,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -51,6 +59,22 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
 
     /** Flights that took place: cancelled ones stay in My Flights but are left out of statistics and the map. */
     val flownFlights: StateFlow<List<Flight>> = flights.map { list -> list.filter { !it.cancelled } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** The current time, updated every minute, so flights move from upcoming to past while the app is open. */
+    val now: StateFlow<Long> = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(60_000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), System.currentTimeMillis())
+
+    /**
+     * Flights that have left ([FlightTimes.departedBy]) and weren't cancelled: what the dashboard and statistics count.
+     * Upcoming flights are listed apart in My Flights.
+     */
+    val pastFlights: StateFlow<List<Flight>> = combine(flownFlights, now) { list, t -> list.filter { FlightTimes.departedBy(it, t) } }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _refData = MutableStateFlow<ReferenceData?>(null)
@@ -79,9 +103,16 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun ensureRef(): ReferenceData =
         _refData.value ?: ReferenceData.get(getApplication())
 
-    fun addFlight(flight: Flight) {
+    /**
+     * Adds a flight typed in by hand, connected to its neighbours by the connection rule ([Groups.onAdded]); with
+     * [connectionChosen] the user set its "Connection flight" box, which is kept.
+     */
+    fun addFlight(flight: Flight, connectionChosen: Boolean = false) {
         viewModelScope.launch {
-            repo.add(Enricher.enrich(flight, ensureRef()))
+            val f = Enricher.enrich(flight, ensureRef())
+            val (added, next) = withContext(Dispatchers.Default) { Groups.onAdded(repo.getAll(), f, keepAddedFlag = connectionChosen) }
+            repo.add(added)
+            next?.let { repo.update(it) }
         }
     }
 
@@ -250,6 +281,23 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
         if (ref == null) emptyMap() else Connections.check(list, ref)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
+    /** Milestones of the flights taken, oldest first (see [Milestones]). */
+    val milestones: StateFlow<List<Milestones.Milestone>> = combine(pastFlights, refData) { list, ref -> Milestones.of(list, ref) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Loads the kept exchange rates when prices are converted, and downloads new ones when the service is on and the
+     * last download is old.
+     */
+    fun refreshExchangeRatesIfNeeded() {
+        if (Units.currency.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            ExchangeRates.load(app)
+            if (Online.isOn(Online.Service.EXCHANGE_RATES) && ExchangeRates.stale(app, System.currentTimeMillis())) ExchangeRates.refresh(app)
+        }
+    }
+
     private val _importConflicts = MutableStateFlow<List<FlightMerge.Conflict>>(emptyList())
 
     /** Imported flights that match an existing entry but disagree with it, waiting for the user's decision. */
@@ -261,16 +309,29 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
      * disagree (see [FlightMerge]). Runs in the view model's scope, so the import completes even if the screen goes
      * away.
      */
-    suspend fun importFlights(parsed: List<Flight>, replace: Boolean): ImportCheck.Report =
-        viewModelScope.async { importNow(parsed, replace, ensureRef()).first }.await()
+    suspend fun importFlights(parsed: List<Flight>, replace: Boolean, connectionsKnown: Boolean = false): ImportCheck.Report =
+        viewModelScope.async { importNow(parsed, replace, ensureRef(), connectionsKnown).first }.await()
 
-    /** [importFlights], also giving the merge plan (for a backup's tracks). Call in the view model's scope. */
-    private suspend fun importNow(parsed: List<Flight>, replace: Boolean, ref: ReferenceData): Pair<ImportCheck.Report, FlightMerge.Plan> {
+    /**
+     * [importFlights], also giving the merge plan (for a backup's tracks). Call in the view model's scope. Unless the
+     * file says which flights are connections ([connectionsKnown]), the added flights get [Flight.grouped] by the
+     * connection rule ([Groups]), judged against the whole logbook; flights already logged keep theirs.
+     */
+    private suspend fun importNow(
+        parsed: List<Flight>, replace: Boolean, ref: ReferenceData, connectionsKnown: Boolean,
+    ): Pair<ImportCheck.Report, FlightMerge.Plan> {
         val enriched = withContext(Dispatchers.Default) { parsed.map { Enricher.enrich(it, ref) } }
         val existing = if (replace) emptyList() else repo.getAll()
         val plan = withContext(Dispatchers.Default) {
-            if (replace) FlightMerge.Plan(emptyList(), emptyList(), enriched)
+            val p = if (replace) FlightMerge.Plan(emptyList(), emptyList(), enriched)
             else FlightMerge.plan(existing, enriched).let { p -> p.copy(merged = p.merged.map { Enricher.enrich(it, ref) }) }
+            if (connectionsKnown) p
+            else {
+                val mergedIds = p.merged.map { it.id }.toSet()
+                val addedIds = p.added.map { it.id }.toSet()
+                val logbook = Groups.applyRule(existing.filter { it.id !in mergedIds } + p.merged + p.added, addedIds)
+                p.copy(added = logbook.filter { it.id in addedIds })
+            }
         }
         if (replace) {
             repo.replaceAll(plan.added)
@@ -327,19 +388,21 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun restore(archive: Backup.Archive, replace: Boolean): ImportCheck.Report {
         val ref = ensureRef()
         if (replace) {
-            repo.replaceAll(archive.flights)
+            val flights = if (archive.connectionsKnown) archive.flights else Groups.applyRule(archive.flights)
+            repo.replaceAll(flights)
             _importConflicts.value = emptyList()
             pendingTracks.clear()
             var restored = 0
             for (t in archive.tracks) if (restoreTrack(t.flightId, t.name, read(t), onlyIfNone = false, ref)) restored++
-            val issues = withContext(Dispatchers.Default) { Connections.check(archive.flights, ref) }
-            val marked = archive.flights.count { Connections.marker(it, issues[it.id]) != null }
-            return ImportCheck.Report(archive.flights.size, 0, 0, emptyList(), marked, restored)
+            val issues = withContext(Dispatchers.Default) { Connections.check(flights, ref) }
+            val marked = flights.count { Connections.marker(it, issues[it.id]) != null }
+            return ImportCheck.Report(flights.size, 0, 0, emptyList(), marked, restored)
         }
         // The backup's ids may be in use already (restored before, or the flight edited since): those get new ones.
         val used = repo.getAll().map { it.id }.toSet()
         val newIds = archive.flights.associate { it.id to if (it.id in used) UUID.randomUUID().toString() else it.id }
-        val (report, plan) = importNow(archive.flights.map { it.copy(id = newIds.getValue(it.id)) }, replace = false, ref)
+        val (report, plan) = importNow(archive.flights.map { it.copy(id = newIds.getValue(it.id)) }, replace = false, ref,
+            archive.connectionsKnown)
         val conflicted = plan.conflicts.map { it.imported.id }.toSet()
         var restored = 0
         for (t in archive.tracks) {
@@ -415,7 +478,7 @@ class FlybookViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val ref = ensureRef()
             val enriched = withContext(Dispatchers.Default) {
-                flights.map { Enricher.enrich(it, ref) }
+                Groups.applyRule(flights.map { Enricher.enrich(it, ref) })
             }
             repo.replaceAll(enriched)
         }

@@ -279,6 +279,7 @@ internal fun FlightDetailScreen(
     track: FlightTrack? = null,
     onAttachTrack: (() -> Unit)? = null,
     onRemoveTrack: (() -> Unit)? = null,
+    milestones: List<String> = emptyList(),
 ) {
     Scaffold(
         topBar = {
@@ -419,6 +420,7 @@ internal fun FlightDetailScreen(
                     SectionHeader("Details")
                     Spacer(Modifier.height(2.dp))
                     DetailRow("Status", statusText(flight))
+                    if (flight.grouped) DetailRow("Trip", "Connection flight: continues the trip of the flight before it")
                     DetailRow("Airline", flight.airlineName.ifEmpty { flight.airlineIata })
                     DetailRow("Flight No.", flight.flightNumber)
                     DetailRow(
@@ -446,9 +448,11 @@ internal fun FlightDetailScreen(
                     DetailRow("Reason", flight.flightReason)
                     DetailRow("Booking ref.", flight.bookingReference)
                     DetailRow("Price", Format.price(flight))
+                    DetailRow("Purchased", flight.purchaseDate?.let { Format.date(it) }.orEmpty())
                     if (flight.notes.isNotBlank()) {
                         DetailRow("Notes", flight.notes)
                     }
+                    DetailRow("Milestones", milestones.joinToString("\n"))
                 }
             }
 
@@ -494,11 +498,18 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
     var searchVisible by remember { mutableStateOf(true) }
     var searchFocused by remember { mutableStateOf(false) }
 
+    val now by vm.now.collectAsStateWithLifecycle()
+    val milestones by vm.milestones.collectAsStateWithLifecycle()
     val years = remember(flights) { Stats.years(flights) }
     val display = remember(flights, sortKey, selectedYear, query) {
         sortedAndFiltered(flights, sortKey, selectedYear).filter { matchesQuery(it, query) }
     }
-    val displayModels = remember(display, issues, Units.distance, Units.time) { display.map { buildFlightRowModel(it, issues[it.id]) } }
+    // Upcoming flights (not yet left) are listed first and apart, soonest first when sorted by date.
+    val (upcoming, past) = remember(display, now, sortKey) {
+        display.partition { !FlightTimes.departedBy(it, now) }.let { (u, p) -> (if (sortKey == "date") u.reversed() else u) to p }
+    }
+    val upcomingModels = remember(upcoming, issues, Units.distance, Units.time) { upcoming.map { buildFlightRowModel(it, issues[it.id]) } }
+    val displayModels = remember(past, issues, Units.distance, Units.time) { past.map { buildFlightRowModel(it, issues[it.id]) } }
     val listState = rememberLazyListState()
     val searchScrollThreshold = with(LocalDensity.current) { 12.dp.toPx() }
     val keepSearchVisible = searchFocused || query.isNotEmpty()
@@ -558,8 +569,8 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
             ref = ref,
             editing = editing,
             hasWarnings = issues[editing?.id].orEmpty().any { it.level == Connections.Level.WARNING },
-            onSave = { f ->
-                if (editing == null) vm.addFlight(f) else vm.updateFlight(f)
+            onSave = { f, connectionChosen ->
+                if (editing == null) vm.addFlight(f, connectionChosen) else vm.updateFlight(f)
                 showForm = false
                 editing = null
                 detail = null
@@ -576,12 +587,11 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
         val flight = flights.find { it.id == shown.id } ?: shown // stays current after an edit or a track change
         var track by remember(flight.id) { mutableStateOf<FlightTrack?>(null) }
         LaunchedEffect(flight.id, flight.trackDistance) { track = vm.track(flight.id) }
-        var pendingTrack by remember(flight.id) { mutableStateOf<Pair<String, String>?>(null) } // waits for the OSM answer
         var trackResult by remember(flight.id) { mutableStateOf<FlybookViewModel.TrackResult?>(null) }
         var trackReview by remember(flight.id) { mutableStateOf<FlightMerge.Conflict?>(null) }
         fun attach(name: String, text: String) {
             scope.launch {
-                val result = vm.attachTrack(flight.id, name, text, online = OpenStreetMap.allowed == true)
+                val result = vm.attachTrack(flight.id, name, text, online = OpenStreetMap.allowed)
                 trackReview = result.review // values that differ from the user's: decide them first
                 trackResult = result
             }
@@ -608,36 +618,8 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
                         ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: uri.lastPathSegment ?: "track"
                     name to context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
                 }
-                if (OpenStreetMap.allowed == null) pendingTrack = name to text else attach(name, text)
+                attach(name, text)
             }
-        }
-        pendingTrack?.let { (name, text) ->
-            AlertDialog(
-                onDismissRequest = {},
-                title = { Text("Look up runways and gates?") },
-                text = {
-                    Text(
-                        "Flybook can find the runway and gate at each airport on OpenStreetMap. This sends the " +
-                            "coordinates where the track takes off, lands, starts and ends to the OpenStreetMap Overpass " +
-                            "servers overpass-api.de (or maps.vk.com when it is busy); nothing else leaves your device. " +
-                            "You can change this in Settings."
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        OpenStreetMap.save(context, true)
-                        pendingTrack = null
-                        attach(name, text)
-                    }) { Text("Allow") }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        OpenStreetMap.save(context, false)
-                        pendingTrack = null
-                        attach(name, text)
-                    }) { Text("Don't allow") }
-                },
-            )
         }
         trackResult?.let { r ->
             AlertDialog(
@@ -671,6 +653,7 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
         FlightDetailScreen(
             flight = flight,
             issues = issues[flight.id].orEmpty(),
+            milestones = milestones.filter { it.flight.id == flight.id }.map { it.text },
             track = track,
             onAttachTrack = { trackPicker.launch("*/*") },
             onRemoveTrack = { vm.removeTrack(flight.id) },
@@ -794,6 +777,19 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 90.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        if (upcomingModels.isNotEmpty()) {
+                            item(key = "header-upcoming", contentType = "header") { ListSectionHeader("Upcoming · ${upcomingModels.size}") }
+                            items(upcomingModels, key = { it.flight.id }, contentType = { "flight" }) { model ->
+                                FlightRow(
+                                    model = model,
+                                    onClick = { detail = model.flight },
+                                    onDelete = { vm.deleteFlight(model.flight.id) },
+                                )
+                            }
+                            if (displayModels.isNotEmpty()) {
+                                item(key = "header-past", contentType = "header") { ListSectionHeader("Past · ${displayModels.size}") }
+                            }
+                        }
                         items(displayModels, key = { it.flight.id }, contentType = { "flight" }) { model ->
                             FlightRow(
                                 model = model,
@@ -806,6 +802,18 @@ fun FlightsScreen(vm: FlybookViewModel = viewModel()) {
             }
         }
     }
+}
+
+/** "Upcoming · 3" / "Past · 72" above the parts of the flight list. */
+@Composable
+private fun ListSectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+    )
 }
 
 /** The error marker (red circle with a white cross) or ⚠️. */
@@ -833,6 +841,11 @@ internal fun issueText(i: Connections.Issue): String {
         Connections.Kind.TOO_SHORT ->
             if (i.distanceKm <= 0) "Only $gap to connect at ${i.from} ($other); allow at least ${Format.duration(i.neededMinutes)}."
             else "Only $gap to get from ${i.from} to ${i.to} (${Format.distance(i.distanceKm)}, $other); with check-in it takes about ${Format.duration(i.neededMinutes)}."
+        Connections.Kind.TRIP_PAYMENT ->
+            "A connection flight with its own price or booking reference: these belong to the trip's first flight."
+        Connections.Kind.TRIP_BREAK ->
+            if (i.other == null) "Marked as a connection flight, but there is no flight before it."
+            else "Marked as a connection flight, but the flight before it (${flightLabel(i.other)}) lands at ${i.from}, not ${i.to}."
     }
     return text
 }

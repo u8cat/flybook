@@ -83,6 +83,7 @@ internal fun fieldValue(key: FlightFields.Key, f: Flight): String {
         FlightFields.Key.BAGGAGE_BELT -> f.baggageBelt
         FlightFields.Key.BOOKING -> f.bookingReference
         FlightFields.Key.PRICE -> Format.price(f)
+        FlightFields.Key.PURCHASE_DATE -> f.purchaseDate?.let { Format.date(it) }.orEmpty()
         FlightFields.Key.STATUS -> statusText(f)
     }
     return value.ifBlank { "—" }

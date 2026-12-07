@@ -1,0 +1,6 @@
+- Statistics count only flights that have left; upcoming flights are listed apart
+- Delays (estimated from landing when needed), time in the air, emissions
+- Records, milestones, seat/class/reason, continents, years, weekdays, spending; rankings by distance
+- Connection flights; purchase date, prices convert at that date's rate
+- Welcome screen: stay fully offline or pick online services
+- Flight Story and achievements removed

@@ -1,10 +1,5 @@
 package com.luchowl.flybook.util
 
-import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.core.content.edit
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -13,7 +8,7 @@ import java.util.Locale
 
 /**
  * Runways, gates and aircraft stands from OpenStreetMap, through public Overpass API servers: overpass-api.de, and
- * VK's maps.vk.com (formerly maps.mail.ru) when that one is busy. Only used when the user allowed it ([allowed]); a
+ * VK's maps.vk.com (formerly maps.mail.ru) when that one is busy. Only used when the user allowed it ([Online]); a
  * request sends the coordinates it asks about, nothing else.
  */
 object OpenStreetMap {
@@ -21,20 +16,8 @@ object OpenStreetMap {
         "https://overpass-api.de/api/interpreter",
         "https://maps.vk.com/osm/tools/overpass/api/interpreter",
     )
-    private const val PREFS = "online_prefs"
-
-    /** The user's answer: true/false, null until asked. Compose state, so Settings and dialogs update. */
-    var allowed by mutableStateOf<Boolean?>(null)
-
-    fun load(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        allowed = if (prefs.contains("osm")) prefs.getBoolean("osm", false) else null
-    }
-
-    fun save(context: Context, value: Boolean) {
-        allowed = value
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("osm", value) }
-    }
+    /** Whether the user allowed these lookups (welcome screen, Settings → Online services). */
+    val allowed: Boolean get() = Online.isOn(Online.Service.OSM_LOOKUPS)
 
     data class Features(
         val runways: List<TrackAnalysis.Runway>,

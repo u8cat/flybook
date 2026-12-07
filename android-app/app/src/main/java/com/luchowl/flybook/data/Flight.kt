@@ -70,6 +70,7 @@ data class Flight(
     val bookingReference: String = "",
     val price: Double? = null,            // what this flight cost, in [priceCurrency]
     val priceCurrency: String = "",       // ISO 4217 code, e.g. "CNY"
+    val purchaseDate: Long? = null,       // when it was bought (DB v6), as UTC-midnight millis like flightDate; prices convert at that date's rate
     val cancelled: Boolean = false,       // not flown: kept in the list, left out of statistics, map and checks
     val divertedTo: String = "",          // code of the airport it landed at instead
     val operatingAirlineCode: String = "", // codeshare: the carrier that flew it…
@@ -80,4 +81,7 @@ data class Flight(
     // Local date of the scheduled arrival while its clock (arrHour/arrMinute) waits for the airport's time zone, as
     // UTC-midnight millis like flightDate; null otherwise, or when not given (then the first such time after departure).
     val arrLocalDate: Long? = null,
+    // DB v6: a connection — this flight continues the trip of the flight before it (see util/Groups); that first
+    // flight carries the trip's price and booking reference.
+    val grouped: Boolean = false,
 )

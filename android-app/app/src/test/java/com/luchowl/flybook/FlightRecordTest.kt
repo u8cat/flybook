@@ -121,7 +121,7 @@ class FlightRecordTest {
         val f = Enricher.enrich(lateNight().copy(
             depTerminal = "2E", depGate = "K41", depRunway = "26R", arrTerminal = "1", arrGate = "B22", arrRunway = "22L",
             baggageBelt = "5", bookingReference = "ABC123", divertedTo = "EWR", operatingAirlineCode = "DL",
-            operatingFlightNumber = "DL8513", price = 4321.05, priceCurrency = "CNY",
+            operatingFlightNumber = "DL8513", price = 4321.05, priceCurrency = "CNY", purchaseDate = day("2026-05-20"),
         ), ref)
         val back = Enricher.enrich(Csv.parseFlights(Csv.serialize(listOf(f))).single(), ref)
         for (kind in FlightTimes.Kind.entries) assertEquals(kind.name, FlightTimes.utc(f, kind), FlightTimes.utc(back, kind))
@@ -132,6 +132,7 @@ class FlightRecordTest {
         )
         assertEquals(4321.05, back.price!!, 0.0)
         assertEquals("CNY", back.priceCurrency)
+        assertEquals(day("2026-05-20"), back.purchaseDate)
         val cancelled = Csv.parseFlights(Csv.serialize(listOf(f.copy(cancelled = true)))).single()
         assertTrue(cancelled.cancelled)
     }

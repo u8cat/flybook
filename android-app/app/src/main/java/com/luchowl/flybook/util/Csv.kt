@@ -26,8 +26,8 @@ object Csv {
                 "Scheduled Dep Time (UTC),Scheduled Arr Time (UTC),Seat Type,Flight Reason," +
                 "Actual Dep Time (UTC),Actual Arr Time (UTC),Takeoff Time (UTC),Landing Time (UTC)," +
                 "Dep Terminal,Dep Gate,Dep Runway,Arr Terminal,Arr Gate,Arr Runway,Baggage Belt," +
-                "Booking Reference,Price,Price Currency,Cancelled,Diverted To,Operating Airline,Operating Flight Number," +
-                "Scheduled Times Estimated"
+                "Booking Reference,Price,Price Currency,Purchase Date,Cancelled,Diverted To,Operating Airline,Operating Flight Number," +
+                "Scheduled Times Estimated,Connection Flight"
         )
         for (f in flights) {
             val row = listOf(
@@ -60,11 +60,13 @@ object Csv {
                 f.bookingReference,
                 f.price?.let { Format.plainAmount(it) }.orEmpty(),
                 f.priceCurrency,
+                f.purchaseDate?.let { Format.iso(it) }.orEmpty(),
                 if (f.cancelled) "yes" else "",
                 f.divertedTo,
                 f.operatingAirlineCode.ifEmpty { f.operatingAirlineName },
                 f.operatingFlightNumber,
                 if (f.scheduledEstimated) "yes" else "",
+                if (f.grouped) "yes" else "",
             )
             sb.appendLine(row.joinToString(",") { field(it) })
         }
@@ -167,8 +169,10 @@ object Csv {
             )) sb.append(",\"").append(key).append("\":\"").append(esc(value)).append("\"")
             sb.append(",\"price\":").append(f.price?.let { Format.plainAmount(it) } ?: "null")
             sb.append(",\"priceCurrency\":\"").append(esc(f.priceCurrency)).append("\"")
+            sb.append(",\"purchaseDate\":").append(jsonString(f.purchaseDate?.let { Format.iso(it) }))
             sb.append(",\"cancelled\":").append(f.cancelled)
             sb.append(",\"scheduledTimesEstimated\":").append(f.scheduledEstimated)
+            sb.append(",\"connectionFlight\":").append(f.grouped)
             sb.append("}")
             if (index < flights.size - 1) sb.append(",")
             sb.append("\n")
@@ -372,6 +376,11 @@ object Csv {
         "cost" to "price",
         "price currency" to "currency",
         "currency" to "currency",
+        "purchase date" to "purchaseDate",
+        "purchased" to "purchaseDate",
+        "booking date" to "purchaseDate",
+        "booked on" to "purchaseDate",
+        "date booked" to "purchaseDate",
         "cancelled" to "cancelled",
         "canceled" to "cancelled",
         "diverted to" to "divertedTo",
@@ -385,9 +394,22 @@ object Csv {
         "scheduled times estimated" to "estimated",
         "times estimated" to "estimated",
         "estimated" to "estimated",
+        "connection flight" to "connection",
+        "connecting flight" to "connection",
+        "connection" to "connection",
+        "grouped" to "connection",
     )
 
     private fun truthy(value: String) = value.trim().lowercase(Locale.ROOT) in setOf("yes", "y", "true", "1", "x", "cancelled", "canceled")
+
+    /**
+     * True when the file has a column saying which flights are connections (Flybook's own export does). Otherwise the
+     * importer sets [Flight.grouped] by the connection rule (see [Groups]).
+     */
+    fun declaresConnections(text: String): Boolean {
+        val header = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return false
+        return parse(header).firstOrNull().orEmpty().any { HEADER_ALIASES[it.trim().lowercase()] == "connection" }
+    }
 
     /** True when the file's time columns say they are UTC (as Flybook's own export does). */
     fun declaresUtc(text: String): Boolean {
@@ -495,8 +517,8 @@ object Csv {
                 }
             }
             for (key in listOf("depTerminal", "depGate", "depRunway", "arrTerminal", "arrGate", "arrRunway", "baggageBelt",
-                "booking", "price", "currency", "cancelled", "divertedTo", "operatingAirline", "operatingFlightNumber",
-                "estimated", "arrDate")) {
+                "booking", "price", "currency", "purchaseDate", "cancelled", "divertedTo", "operatingAirline", "operatingFlightNumber",
+                "estimated", "arrDate", "connection")) {
                 extra[key] = col(key)
             }
         }
@@ -610,6 +632,7 @@ object Csv {
                 bookingReference = extraField("booking"),
                 price = price?.first,
                 priceCurrency = extraField("currency").trim().uppercase(Locale.ROOT).ifEmpty { price?.second.orEmpty() },
+                purchaseDate = Format.parseIso(extraField("purchaseDate").trim().take(10)),
                 cancelled = truthy(extraField("cancelled")),
                 divertedTo = extractCode(extraField("divertedTo")).ifEmpty { extraField("divertedTo") },
                 operatingAirlineCode = operatingCode,
@@ -617,6 +640,7 @@ object Csv {
                 operatingFlightNumber = extraField("operatingFlightNumber"),
                 scheduledEstimated = truthy(extraField("estimated")),
                 arrLocalDate = arrLocal?.let { it.date ?: arrDate },
+                grouped = truthy(extraField("connection")),
             )
         }
         return out

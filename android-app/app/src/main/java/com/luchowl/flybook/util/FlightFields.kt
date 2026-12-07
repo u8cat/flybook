@@ -12,7 +12,7 @@ object FlightFields {
     enum class Key {
         DEPARTURE, ACTUAL_DEPARTURE, TAKEOFF, LANDING, ARRIVAL, ACTUAL_ARRIVAL, FLIGHT_NUMBER, AIRLINE, OPERATED_BY,
         AIRCRAFT, REGISTRATION, DEPARTURE_INFO, ARRIVAL_INFO, BAGGAGE_BELT, SEAT, SEAT_TYPE, CLASS, REASON, BOOKING,
-        PRICE, STATUS, NOTES, DURATION,
+        PRICE, PURCHASE_DATE, STATUS, NOTES, DURATION,
     }
 
     /** A value that is compared and copied as a unit; [read] gives its comparable form, "" when empty. */
@@ -95,6 +95,9 @@ object FlightFields {
         // The amount and its currency go together: one without the other means little.
         Field(Key.PRICE, "Price", listOf(Part({ f -> f.price?.let { "${Format.plainAmount(it)} ${f.priceCurrency}" }.orEmpty() }) { to, from ->
             to.copy(price = from.price, priceCurrency = from.priceCurrency)
+        })),
+        Field(Key.PURCHASE_DATE, "Purchase date", listOf(Part({ f -> f.purchaseDate?.let { Format.iso(it) }.orEmpty() }) { to, from ->
+            to.copy(purchaseDate = from.purchaseDate)
         })),
         Field(Key.STATUS, "Status", listOf(
             Part({ if (it.cancelled) "cancelled" else "" }, { to, from -> to.copy(cancelled = from.cancelled) }),

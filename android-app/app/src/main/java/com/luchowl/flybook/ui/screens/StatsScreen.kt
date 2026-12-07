@@ -59,9 +59,21 @@ import com.luchowl.flybook.ui.StatTile
 import com.luchowl.flybook.ui.TagChip
 import com.luchowl.flybook.util.Format
 import com.luchowl.flybook.util.Stats
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.luchowl.flybook.data.TaxiTimes
+import com.luchowl.flybook.ui.YearChip
+import com.luchowl.flybook.util.ExchangeRates
+import com.luchowl.flybook.util.Money
+import com.luchowl.flybook.util.Online
+import com.luchowl.flybook.util.Records
+import com.luchowl.flybook.util.TimeStats
+import com.luchowl.flybook.util.Units
 
 @Composable
-private fun RankingRow(rank: Int, name: String, count: Int, highlight: Boolean = false, onClick: (() -> Unit)? = null) {
+private fun RankingRow(rank: Int, name: String, value: String, highlight: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,7 +97,7 @@ private fun RankingRow(rank: Int, name: String, count: Int, highlight: Boolean =
             maxLines = 1,
         )
         Text(
-            "$count",
+            value,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -97,6 +109,7 @@ private fun RankingRow(rank: Int, name: String, count: Int, highlight: Boolean =
 private fun RankingPanel(
     title: String,
     items: List<Stats.Ranked>,
+    byDistance: Boolean = false,
     max: Int = 6,
     onItemClick: ((Stats.Ranked) -> Unit)? = null,
 ) {
@@ -114,7 +127,8 @@ private fun RankingPanel(
             }
             Spacer(Modifier.height(2.dp))
             visible.forEachIndexed { i, it ->
-                RankingRow(i + 1, it.label, it.count, highlight = i == 0, onClick = onItemClick?.let { click -> { click(it) } })
+                RankingRow(i + 1, it.label, if (byDistance) Format.distance(it.distanceKm) else "${it.count}", highlight = i == 0,
+                    onClick = onItemClick?.let { click -> { click(it) } })
             }
         }
     }
@@ -233,25 +247,121 @@ private fun RankingDetailScreen(
     }
 }
 
+/** What the flights cost: totals per currency and, with a currency chosen, converted totals and averages. */
+@Composable
+private fun SpendingPanel(spend: Money.Spend) {
+    PanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader("Spending")
+            for ((code, sum) in spend.byCurrency) InfoRow(if (code == "?") "No currency given" else code, Format.money(sum, if (code == "?") "" else code))
+            if (spend.total != null) {
+                val unit = Units.distance
+                InfoRow("Total in ${spend.target}", Format.money(spend.total, spend.target))
+                spend.perTrip?.let { InfoRow("Per trip", Format.money(it, spend.target)) }
+                spend.perKm?.let { InfoRow("Per ${unit.short}", Format.money(it / unit.perKm, spend.target, decimals = 2)) }
+            }
+            FinePrint(buildString {
+                append("${spend.trips} trip${if (spend.trips == 1) "" else "s"} with a price.")
+                if (spend.converted) append(" Other currencies are converted at the exchange rate of when the ticket was bought, or of the flight date.")
+                if (spend.unconverted.isNotEmpty()) {
+                    append(" No exchange rate for ${spend.unconverted.joinToString()}.")
+                    if (!Online.isOn(Online.Service.EXCHANGE_RATES)) append(" Turn on Exchange rates in Settings → Online services.")
+                }
+                if (spend.target.isEmpty()) append(" Choose a currency in Settings → Units to see totals in it.")
+            })
+        }
+    }
+}
+
+/** Average delay per airline, route or airport, worst first. */
+@Composable
+private fun DelayGroupPanel(title: String, groups: List<TimeStats.DelayGroup>, onClick: (TimeStats.DelayGroup) -> Unit) {
+    if (groups.size < 2) return
+    var showAll by remember { mutableStateOf(false) }
+    val visible = if (showAll) groups else groups.take(5)
+    PanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader(title) {
+                if (groups.size > 5) TextButton(onClick = { showAll = !showAll }) { Text(if (showAll) "Show less" else "See all (${groups.size})") }
+            }
+            for (g in visible) {
+                InfoRow(
+                    g.label,
+                    Format.duration(g.delays.averageLateMinutes.toInt()).let { if (it == "—") "0m" else it } + " avg",
+                    note = "${g.delays.count} flight${if (g.delays.count == 1) "" else "s"} · ${Format.percent(g.delays.onTimeShare)} on time · " +
+                        Format.longDuration(g.delays.totalLateMinutes.toLong()).let { if (it == "—") "0m" else it } + " in all",
+                    onClick = { onClick(g) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsPanel(r: Records.All, onFlightClick: (Flight) -> Unit) {
+    PanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader("Records")
+            fun click(f: Flight): () -> Unit = { onFlightClick(f) }
+            r.longestDistance?.let { InfoRow("Longest flight", Format.distance(it.value), flightLabel(it.flight), click(it.flight)) }
+            r.shortestDistance?.let { InfoRow("Shortest flight", Format.distance(it.value), flightLabel(it.flight), click(it.flight)) }
+            r.longestTime?.let { InfoRow("Longest in time", Format.duration(it.value.toInt()), flightLabel(it.flight), click(it.flight)) }
+            r.shortestTime?.let { InfoRow("Shortest in time", Format.duration(it.value.toInt()), flightLabel(it.flight), click(it.flight)) }
+            r.fastest?.let { InfoRow("Fastest", Format.speed(it.value), flightLabel(it.flight), click(it.flight)) }
+            r.slowest?.let { InfoRow("Slowest", Format.speed(it.value), flightLabel(it.flight), click(it.flight)) }
+            r.northernmost?.let { a ->
+                InfoRow("Northernmost airport", "${Format.code(a.airport.iata, a.airport.icao)} · ${latitude(a.airport.lat)}", a.airport.city.ifEmpty { a.airport.name }, click(a.flight))
+            }
+            r.southernmost?.let { a ->
+                InfoRow("Southernmost airport", "${Format.code(a.airport.iata, a.airport.icao)} · ${latitude(a.airport.lat)}", a.airport.city.ifEmpty { a.airport.name }, click(a.flight))
+            }
+            r.mostTimeZones?.let {
+                val h = it.value
+                InfoRow("Most time zones crossed", if (h % 1.0 == 0.0) "${h.toInt()} h" else "%.1f h".format(java.util.Locale.getDefault(), h),
+                    flightLabel(it.flight), click(it.flight))
+            }
+        }
+    }
+}
+
+private fun latitude(lat: Double): String = "%.1f° %s".format(java.util.Locale.getDefault(), kotlin.math.abs(lat), if (lat >= 0) "N" else "S")
+
+private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
 @Composable
 fun StatsScreen(vm: FlybookViewModel = viewModel()) {
-    val flights by vm.flownFlights.collectAsStateWithLifecycle() // cancelled flights are left out
+    val taken by vm.pastFlights.collectAsStateWithLifecycle() // flights that have left, not cancelled
+    val ref by vm.refData.collectAsStateWithLifecycle()
     val issues by vm.flightIssues.collectAsStateWithLifecycle()
+    val milestones by vm.milestones.collectAsStateWithLifecycle()
+    var year by rememberSaveable { mutableIntStateOf(0) } // 0 = all years
+    var byDistance by rememberSaveable { mutableStateOf(false) }
+    val years = remember(taken) { Stats.years(taken) }
+    val flights = remember(taken, year) { if (year == 0) taken else Stats.flightsForYear(taken, year) }
+    val ratesOn = Online.isOn(Online.Service.EXCHANGE_RATES)
+    LaunchedEffect(Units.currency, ratesOn) { vm.refreshExchangeRatesIfNeeded() }
+    val taxi = ref?.taxiTimes ?: TaxiTimes()
 
     val aircraft = remember(flights) { Stats.topAircraft(flights) }
     val airlines = remember(flights) { Stats.topAirlines(flights) }
     val routes = remember(flights) { Stats.topRoutes(flights) }
     val airports = remember(flights) { Stats.topAirports(flights) }
     val registrations = remember(flights) { Stats.topRegistrations(flights) }
-    val seats = remember(flights) { Stats.topSeats(flights) }
     val countries = remember(flights) { Stats.topCountries(flights) }
-    val longest = remember(flights) { Stats.longestFlight(flights) }
     val early = remember(flights) { Stats.earlyFlightList(flights) }
     val night = remember(flights) { Stats.nightFlightList(flights) }
     val wideBody = remember(flights) { Stats.wideBodyFlights(flights) }
     val avgDistance = remember(flights) { Stats.averageDistance(flights) }
-    val avgDuration = remember(flights) { Stats.averageDurationMinutes(flights) }
     val busiestYear = remember(flights) { Stats.busiestYear(flights) }
+    val delays = remember(flights, taxi) { TimeStats.delays(flights, taxi) }
+    val air = remember(flights, taxi) { TimeStats.airTotal(flights, taxi) }
+    val records = remember(flights, ref) { Records.of(flights, ref) }
+    val seatPositions = remember(flights) { Stats.seatPositions(flights) }
+    val classes = remember(flights) { Stats.cabinClasses(flights) }
+    val reasons = remember(flights) { Stats.reasons(flights) }
+    val scopes = remember(flights, ref) { Stats.scopes(flights, ref) }
+    val continents = remember(flights, ref) { Stats.continents(flights, ref) }
+    val spend = remember(flights, Units.currency, ExchangeRates.current) { Money.spend(flights, Units.currency, ExchangeRates.current) }
 
     var detail by remember { mutableStateOf<Pair<String, List<Flight>>?>(null) }
     var flightDetail by remember { mutableStateOf<Flight?>(null) }
@@ -267,6 +377,7 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
         FlightDetailScreen(
             flight = f,
             issues = issues[f.id].orEmpty(),
+            milestones = milestones.filter { it.flight.id == f.id }.map { it.text },
             onBack = { flightDetail = null },
             onDelete = {
                 vm.deleteFlight(f.id)
@@ -281,6 +392,8 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
         return
     }
 
+    fun ranked(items: List<Stats.Ranked>) = if (byDistance) items.sortedByDescending { it.distanceKm } else items
+
     Scaffold(
         topBar = { ScreenTopBar(title = "Stats") },
         contentWindowInsets = WindowInsets(0),
@@ -293,9 +406,14 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (flights.isEmpty()) {
-                Text("Log or import flights to see your records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (taken.isEmpty()) {
+                Text("Flights you have taken show up here once they have left.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
+            }
+            if (years.size > 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(0) + years) { y -> YearChip(if (y == 0) "All years" else "$y", selected = year == y, onClick = { year = y }) }
+                }
             }
 
             // Most-flown highlights (tap to drill in)
@@ -336,6 +454,65 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
                 }
             }
 
+            // Averages
+            PanelCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader("Averages")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(Format.distance(avgDistance), "Avg distance", Icons.Default.Public, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                        StatTile(
+                            (if (air.estimatedFlights > 0) "~" else "") + Format.duration(if (air.flights == 0) 0 else (air.minutes / air.flights).toInt()),
+                            "Avg time in air", Icons.Default.Schedule, MaterialTheme.colorScheme.primary, Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile("${flights.size}", "Flights", Icons.Default.Place, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                        StatTile("${airports.size}", "Airports", Icons.Default.Place, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
+                    }
+                }
+            }
+
+            DelayPanel(delays, onFlightClick = { flightDetail = it }, detailed = true)
+            if (delays.mostDelayed.isNotEmpty()) {
+                PanelCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Most delayed")
+                        for (d in delays.mostDelayed.take(5)) {
+                            InfoRow(flightLabel(d.flight), (if (d.estimated) "~" else "") + Format.duration(d.minutes), onClick = { flightDetail = d.flight })
+                        }
+                    }
+                }
+            }
+            val groupClick = { title: String -> { g: TimeStats.DelayGroup -> detail = "$title · ${g.label}" to g.delays.delays.map { it.flight } } }
+            DelayGroupPanel("Delays by airline", remember(delays) { TimeStats.delaysBy(delays) { it.airlineName.ifEmpty { it.airlineIata } } }, groupClick("Delays"))
+            DelayGroupPanel("Delays by route", remember(delays) { TimeStats.delaysBy(delays) { "${Format.code(it.departureIata, it.departureIcao)} → ${Format.code(it.arrivalIata, it.arrivalIcao)}" } }, groupClick("Delays"))
+            DelayGroupPanel("Delays by departure airport", remember(delays) { TimeStats.delaysBy(delays) { Format.code(it.departureIata, it.departureIcao) } }, groupClick("Delays"))
+
+            RecordsPanel(records, onFlightClick = { flightDetail = it })
+
+            BreakdownPanel("Seat", seatPositions, onItemClick = { r -> detail = "Seat · ${r.label}" to Stats.flightsForSeatType(flights, r.label) })
+            BreakdownPanel("Class", classes, onItemClick = { r -> detail = "${r.label} class" to Stats.flightsForCabinClass(flights, r.label) })
+            BreakdownPanel("Reason", reasons, onItemClick = { r -> detail = "Reason · ${r.label}" to Stats.flightsForReason(flights, r.label) })
+            BreakdownPanel("Domestic or international", scopes, onItemClick = { r -> detail = r.label to Stats.flightsForScope(flights, r.label, ref) })
+            BreakdownPanel("Continents", continents, note = "Flights from or to each continent; a flight between two counts for both.",
+                onItemClick = { r -> detail = "Continent · ${r.label}" to Stats.flightsForContinent(flights, r.label, ref) })
+
+            if (year == 0 && years.size > 1) {
+                PanelCard {
+                    SectionHeader("Flights by year")
+                    Spacer(Modifier.height(14.dp))
+                    val counts = remember(flights) { Stats.yearCounts(flights) }
+                    ColumnChart(counts.map { it.second }, counts.map { "'" + (it.first % 100).toString().padStart(2, '0') })
+                }
+            }
+            PanelCard {
+                SectionHeader("Flights by weekday")
+                Spacer(Modifier.height(14.dp))
+                ColumnChart(remember(flights) { Stats.weekdayCounts(flights) }, WEEKDAYS)
+            }
+
+            spend?.let { SpendingPanel(it) }
+
             // Highlights (early/night, wide-body, busiest year) — tap to see the flights
             PanelCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -349,64 +526,26 @@ fun StatsScreen(vm: FlybookViewModel = viewModel()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         StatTile("${wideBody.size}", "Wide-body", Icons.Default.FlightTakeoff, MaterialTheme.colorScheme.secondary, Modifier.weight(1f),
                             onClick = { detail = "Wide-body flights" to wideBody })
-                        busiestYear?.let { (year, count) ->
-                            StatTile("$year", "Busiest year ($count flts)", Icons.Default.EmojiEvents, MaterialTheme.colorScheme.primary, Modifier.weight(1f),
-                                onClick = { detail = "Flights in $year" to Stats.flightsForYear(flights, year) })
+                        busiestYear?.let { (y, count) ->
+                            StatTile("$y", "Busiest year ($count flts)", Icons.Default.EmojiEvents, MaterialTheme.colorScheme.primary, Modifier.weight(1f),
+                                onClick = { detail = "Flights in $y" to Stats.flightsForYear(flights, y) })
                         } ?: StatTile("—", "Busiest year", Icons.Default.EmojiEvents, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val topClass = Stats.topCabinClass(flights)
-                        StatTile(
-                            topClass?.label ?: "—",
-                            if (topClass != null) "Most flown class (${topClass.count} ${if (topClass.count == 1) "time" else "times"})" else "Most flown class",
-                            Icons.Default.AirlineSeatReclineExtra, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f),
-                            onClick = topClass?.let { c -> { detail = "${c.label} class" to Stats.flightsForCabinClass(flights, c.label) } },
-                        )
-                    }
                 }
             }
 
-            // Averages — read-only summary (no drill-down needed)
-            PanelCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader("Averages")
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatTile(Format.distance(avgDistance), "Avg distance", Icons.Default.Public, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                        StatTile(Format.duration(avgDuration), "Avg time in air", Icons.Default.Schedule, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatTile("${flights.size}", "Total flights", Icons.Default.Place, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                        StatTile("${Stats.overall(flights).uniqueAirports}", "Unique airports", Icons.Default.Place, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                    }
-                }
+            // Rankings, by number of flights or by distance
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Rank by", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                YearChip("Flights", selected = !byDistance, onClick = { byDistance = false })
+                YearChip("Distance", selected = byDistance, onClick = { byDistance = true })
             }
-
-            // Longest haul — tap for the full flight record
-            longest?.let { f ->
-                PanelCard(onClick = { flightDetail = f }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SectionHeader("Longest Haul")
-                        Text(
-                            "${Format.code(f.departureIata, f.departureIcao)} → ${Format.code(f.arrivalIata, f.arrivalIcao)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "${Format.distance(f.distance)} · ${Format.date(f.flightDate)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            RankingPanel("Aircraft", aircraft, onItemClick = { r -> detail = "Aircraft · ${r.label}" to Stats.flightsForAircraft(flights, r.label) })
-            RankingPanel("Routes", routes, onItemClick = { r -> detail = "Route · ${r.label}" to Stats.flightsForRoute(flights, r.label) })
-            RankingPanel("Airlines", airlines, onItemClick = { r -> detail = "Airline · ${r.label}" to Stats.flightsForAirline(flights, r.label) })
-            RankingPanel("Airports", airports, onItemClick = { r -> detail = "Airport · ${r.label}" to Stats.flightsForAirport(flights, r.label) })
-            RankingPanel("Registrations (Tails)", registrations, onItemClick = { r -> detail = "Tail · ${r.label}" to Stats.flightsForRegistration(flights, r.label) })
-            RankingPanel("Seats", seats.filter { it.count > 1 }, onItemClick = { r -> detail = "Seat · ${r.label}" to Stats.flightsForSeat(flights, r.label) })
-            RankingPanel("Countries", countries, onItemClick = { r -> detail = "Country · ${r.label}" to Stats.flightsForCountry(flights, r.label) })
+            RankingPanel("Aircraft", ranked(aircraft), byDistance, onItemClick = { r -> detail = "Aircraft · ${r.label}" to Stats.flightsForAircraft(flights, r.label) })
+            RankingPanel("Routes", ranked(routes), byDistance, onItemClick = { r -> detail = "Route · ${r.label}" to Stats.flightsForRoute(flights, r.label) })
+            RankingPanel("Airlines", ranked(airlines), byDistance, onItemClick = { r -> detail = "Airline · ${r.label}" to Stats.flightsForAirline(flights, r.label) })
+            RankingPanel("Airports", ranked(airports), byDistance, onItemClick = { r -> detail = "Airport · ${r.label}" to Stats.flightsForAirport(flights, r.label) })
+            RankingPanel("Registrations (Tails)", ranked(registrations), byDistance, onItemClick = { r -> detail = "Tail · ${r.label}" to Stats.flightsForRegistration(flights, r.label) })
+            RankingPanel("Countries", ranked(countries), byDistance, onItemClick = { r -> detail = "Country · ${r.label}" to Stats.flightsForCountry(flights, r.label) })
         }
     }
 }

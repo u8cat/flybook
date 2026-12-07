@@ -119,6 +119,20 @@ object FlightTimes {
 
     fun effectiveArrival(f: Flight): Long? = f.actualArrUtc ?: f.arrUtc
 
+    /** For putting flights in time order: the departure instant, else the flight date. */
+    fun departureOrDate(f: Flight): Long = effectiveDeparture(f) ?: f.flightDate
+
+    /**
+     * Whether the flight has left by [now]: its actual departure, takeoff or scheduled departure is past. Without
+     * those, its local departure clock or, with only a date, the start of that date, read as UTC. Statistics count only
+     * flights that have left; the others are upcoming.
+     */
+    fun departedBy(f: Flight, now: Long): Boolean {
+        val dep = f.actualDepUtc ?: f.takeoffUtc ?: f.depUtc ?: f.actualDepLocal ?: f.takeoffLocal
+            ?: (f.flightDate + if (f.depHour >= 0) (f.depHour * 60L + f.depMinute) * MINUTE else 0L)
+        return dep <= now
+    }
+
     /** Local hour of departure (for early/night statistics), or null if unknown. */
     fun localDepartureHour(f: Flight): Int? = effectiveDepartureClock(f, inUtc = false)?.takeIf { !it.utc }?.hour
 

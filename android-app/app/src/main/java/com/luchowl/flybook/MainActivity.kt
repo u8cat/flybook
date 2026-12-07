@@ -55,6 +55,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.luchowl.flybook.ui.FlybookTheme
+import com.luchowl.flybook.ui.screens.WelcomeScreen
+import com.luchowl.flybook.util.Online
 import com.luchowl.flybook.ui.screens.DashboardScreen
 import com.luchowl.flybook.ui.screens.FlightsScreen
 import com.luchowl.flybook.ui.screens.MapScreen
@@ -70,7 +72,9 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             FlybookTheme {
-                FlybookRoot()
+                // First launch (and once after updating to 6003): what Flybook does, and the online services choice.
+                if (Online.chosen) FlybookRoot()
+                else WelcomeScreen(onDone = { services -> Online.choose(this, services) })
             }
         }
     }

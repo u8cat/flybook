@@ -168,14 +168,38 @@ object Format {
         if (iata.isNotEmpty()) iata else if (icao.isNotEmpty()) icao else "?"
 
     /** A flight's price as "CNY 1,234.00": the currency code, then the amount with that currency's decimals. */
-    fun price(f: Flight): String {
-        val amount = f.price ?: return ""
-        val digits = runCatching { java.util.Currency.getInstance(f.priceCurrency).defaultFractionDigits }
+    fun price(f: Flight): String = f.price?.let { money(it, f.priceCurrency) }.orEmpty()
+
+    /** "CNY 1,234.50": [amount] with the currency's usual number of decimals ([decimals] to override). */
+    fun money(amount: Double, currency: String, decimals: Int? = null): String {
+        val digits = decimals ?: runCatching { java.util.Currency.getInstance(currency).defaultFractionDigits }
             .getOrNull()?.takeIf { it >= 0 } ?: 2
         val number = java.text.NumberFormat.getNumberInstance(Locale.getDefault())
             .apply { minimumFractionDigits = digits; maximumFractionDigits = digits }.format(amount)
-        return if (f.priceCurrency.isEmpty()) number else "${f.priceCurrency} $number"
+        return if (currency.isEmpty()) number else "$currency $number"
     }
+
+    /** A mass from kg: "850 kg", "12.4 t". */
+    fun mass(kg: Double): String = when {
+        kg < 1000 -> "%,d kg".format(Locale.getDefault(), Math.round(kg))
+        kg < 100_000 -> "%,.1f t".format(Locale.getDefault(), kg / 1000)
+        else -> "%,d t".format(Locale.getDefault(), Math.round(kg / 1000))
+    }
+
+    /** A long duration from minutes: "312h 5m" style for under 2 days, else "18.4 days". */
+    fun longDuration(minutes: Long): String =
+        if (minutes < 2 * 1440) duration(minutes.toInt()) else "%,.1f days".format(Locale.getDefault(), minutes / 1440.0)
+
+    /** A share as a percentage: "37%", "0.4%", "<0.1%". */
+    fun percent(share: Double): String = when {
+        share <= 0.0 -> "0%"
+        share < 0.001 -> "<0.1%"
+        share < 0.1 -> "%.1f%%".format(Locale.getDefault(), share * 100)
+        else -> "%.0f%%".format(Locale.getDefault(), share * 100)
+    }
+
+    /** How many times, or what share of the way: "×2.4", "37%". */
+    fun times(ratio: Double): String = if (ratio >= 1) "×%.1f".format(Locale.getDefault(), ratio) else percent(ratio)
 
     /** An amount as plain text for files and fields: "1234.5", without grouping or trailing zeros. */
     fun plainAmount(amount: Double): String = java.math.BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString()

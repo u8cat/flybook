@@ -21,9 +21,9 @@ android {
         applicationId = "com.u8cat.flybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6002 // upstream versionCode * 1000 + u8cat task number (task 6.2)
+        versionCode = 6003 // upstream versionCode * 1000 + u8cat task number (task 6.3)
         versionName = "1.0.5"
-        versionNameSuffix = "+u8cat.2"
+        versionNameSuffix = "+u8cat.3"
     }
 
     signingConfigs {

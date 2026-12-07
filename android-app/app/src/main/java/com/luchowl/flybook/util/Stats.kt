@@ -20,16 +20,6 @@ data class OverallStats(
     val uniqueAirports: Int,
 )
 
-data class Achievement(
-    val id: String,
-    val name: String,
-    val emoji: String,
-    val description: String,
-    val unlocked: Boolean,
-    val progress: Float,   // 0..1
-    val current: String,
-)
-
 object Stats {
 
     fun overall(flights: List<Flight>): OverallStats {
@@ -102,80 +92,112 @@ object Stats {
         return out
     }
 
-    // --- Nerd stats / rankings ---
+    // --- Rankings ---
 
-    data class Ranked(val label: String, val count: Int)
+    /** A ranked item: how many flights, and their total distance (km). Lists can be ranked by either. */
+    data class Ranked(val label: String, val count: Int, val distanceKm: Double = 0.0)
 
-    fun topAircraft(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            val k = f.aircraftName.ifEmpty { f.aircraftType }
-            if (k.isNotEmpty()) m[k] = (m[k] ?: 0) + 1
+    /** Ranks the labels [keys] gives each flight, most flights first. */
+    private fun rank(flights: List<Flight>, keys: (Flight) -> List<String>): List<Ranked> {
+        val count = HashMap<String, Int>()
+        val km = HashMap<String, Double>()
+        for (f in flights) for (k in keys(f).filter { it.isNotEmpty() }.distinct()) {
+            count[k] = (count[k] ?: 0) + 1
+            km[k] = (km[k] ?: 0.0) + f.distance
         }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+        return count.entries.map { Ranked(it.key, it.value, km[it.key] ?: 0.0) }
+            .sortedWith(compareByDescending<Ranked> { it.count }.thenByDescending { it.distanceKm }.thenBy { it.label })
     }
 
-    fun topAirlines(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            val k = f.airlineName.ifEmpty { f.airlineIata }
-            if (k.isNotEmpty()) m[k] = (m[k] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+    fun topAircraft(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.aircraftName.ifEmpty { it.aircraftType }) }
+
+    fun topAirlines(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.airlineName.ifEmpty { it.airlineIata }) }
+
+    fun topRoutes(flights: List<Flight>): List<Ranked> = rank(flights) { f ->
+        val dep = Format.code(f.departureIata, f.departureIcao)
+        val arr = Format.code(f.arrivalIata, f.arrivalIcao)
+        if (dep != "?" && arr != "?") listOf("$dep → $arr") else emptyList()
     }
 
-    fun topRoutes(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            val dep = Format.code(f.departureIata, f.departureIcao)
-            val arr = Format.code(f.arrivalIata, f.arrivalIcao)
-            if (dep != "?" && arr != "?") m["$dep → $arr"] = (m["$dep → $arr"] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+    fun topAirports(flights: List<Flight>): List<Ranked> = rank(flights) { f ->
+        listOf(Format.code(f.departureIata, f.departureIcao), Format.code(f.arrivalIata, f.arrivalIcao)).filter { it != "?" }
     }
 
-    fun topAirports(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            val dep = Format.code(f.departureIata, f.departureIcao)
-            val arr = Format.code(f.arrivalIata, f.arrivalIcao)
-            if (dep != "?") m[dep] = (m[dep] ?: 0) + 1
-            if (arr != "?") m[arr] = (m[arr] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+    fun topRegistrations(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.registration) }
+
+    fun topCabinClass(flights: List<Flight>): Ranked? = cabinClasses(flights).firstOrNull()
+
+    fun topCountries(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.departureCountry, it.arrivalCountry) }
+
+    // --- Breakdowns (each flight counted once) ---
+
+    /** Window / Middle / Aisle (the seat type), in that order; flights without one are left out. */
+    fun seatPositions(flights: List<Flight>): List<Ranked> {
+        val order = listOf("Window", "Middle", "Aisle")
+        return rank(flights) { listOf(it.seatType) }.sortedBy { order.indexOf(it.label).let { i -> if (i < 0) order.size else i } }
     }
 
-    fun topRegistrations(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            if (f.registration.isNotEmpty()) m[f.registration] = (m[f.registration] ?: 0) + 1
+    fun cabinClasses(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.cabinClass) }
+
+    fun reasons(flights: List<Flight>): List<Ranked> = rank(flights) { listOf(it.flightReason) }
+
+    const val DOMESTIC = "Domestic"
+    const val CONTINENTAL = "International, same continent"
+    const val INTERCONTINENTAL = "Intercontinental"
+
+    /** Domestic (both airports in one country), international within a continent, or intercontinental. */
+    fun scope(f: Flight, ref: ReferenceData?): String {
+        if (f.departureCountry.isEmpty() || f.arrivalCountry.isEmpty()) return ""
+        if (f.departureCountry == f.arrivalCountry) return DOMESTIC
+        val a = continent(f.departureIata, f.departureIcao, f.flightDate, ref)
+        val b = continent(f.arrivalIata, f.arrivalIcao, f.flightDate, ref)
+        return when {
+            a == null || b == null -> "International"
+            a == b -> CONTINENTAL
+            else -> INTERCONTINENTAL
         }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
     }
 
-    fun topSeats(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            if (f.seatNumber.isNotEmpty()) m[f.seatNumber] = (m[f.seatNumber] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+    fun scopes(flights: List<Flight>, ref: ReferenceData?): List<Ranked> = rank(flights) { listOf(scope(it, ref)) }
+
+    private fun continent(iata: String, icao: String, date: Long, ref: ReferenceData?): String? {
+        val code = iata.ifEmpty { icao }.ifEmpty { return null }
+        val a = ref?.let { it.airportOn(code, date) ?: it.airport(code) } ?: return null
+        return ref.continent(a)
     }
 
-    fun topCabinClass(flights: List<Flight>): Ranked? {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            if (f.cabinClass.isNotEmpty()) m[f.cabinClass] = (m[f.cabinClass] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.maxByOrNull { it.count }
+    val CONTINENT_NAMES = mapOf(
+        "AF" to "Africa", "AN" to "Antarctica", "AS" to "Asia", "EU" to "Europe",
+        "NA" to "North America", "OC" to "Oceania", "SA" to "South America",
+    )
+
+    /** Flights touching each continent (departure or arrival there). */
+    fun continents(flights: List<Flight>, ref: ReferenceData?): List<Ranked> = rank(flights) { f ->
+        listOfNotNull(
+            continent(f.departureIata, f.departureIcao, f.flightDate, ref),
+            continent(f.arrivalIata, f.arrivalIcao, f.flightDate, ref),
+        ).map { CONTINENT_NAMES[it] ?: it }
     }
 
-    fun topCountries(flights: List<Flight>): List<Ranked> {
-        val m = HashMap<String, Int>()
-        for (f in flights) {
-            if (f.departureCountry.isNotEmpty()) m[f.departureCountry] = (m[f.departureCountry] ?: 0) + 1
-            if (f.arrivalCountry.isNotEmpty()) m[f.arrivalCountry] = (m[f.arrivalCountry] ?: 0) + 1
-        }
-        return m.entries.map { Ranked(it.key, it.value) }.sortedByDescending { it.count }
+    fun flightsForContinent(flights: List<Flight>, name: String, ref: ReferenceData?): List<Flight> = flights.filter { f ->
+        listOfNotNull(
+            continent(f.departureIata, f.departureIcao, f.flightDate, ref),
+            continent(f.arrivalIata, f.arrivalIcao, f.flightDate, ref),
+        ).any { (CONTINENT_NAMES[it] ?: it) == name }
+    }
+
+    /** Flights per weekday of the (local) flight date, Monday first: 7 counts. */
+    fun weekdayCounts(flights: List<Flight>): List<Int> {
+        val counts = IntArray(7)
+        for (f in flights) counts[java.time.LocalDate.ofEpochDay(Math.floorDiv(f.flightDate, 86_400_000L)).dayOfWeek.value - 1]++
+        return counts.toList()
+    }
+
+    /** Flights per year, oldest first, every year between the first and the last (0 for years without flights). */
+    fun yearCounts(flights: List<Flight>): List<Pair<Int, Int>> {
+        if (flights.isEmpty()) return emptyList()
+        val byYear = flights.groupingBy { Format.year(it.flightDate) }.eachCount()
+        return (byYear.keys.min()..byYear.keys.max()).map { it to (byYear[it] ?: 0) }
     }
 
     fun longestFlight(flights: List<Flight>): Flight? = flights.maxByOrNull { it.distance }
@@ -262,8 +284,14 @@ object Stats {
     fun flightsForRegistration(flights: List<Flight>, reg: String): List<Flight> =
         flights.filter { it.registration == reg }
 
-    fun flightsForSeat(flights: List<Flight>, seat: String): List<Flight> =
-        flights.filter { it.seatNumber == seat }
+    fun flightsForSeatType(flights: List<Flight>, seatType: String): List<Flight> =
+        flights.filter { it.seatType == seatType }
+
+    fun flightsForReason(flights: List<Flight>, reason: String): List<Flight> =
+        flights.filter { it.flightReason == reason }
+
+    fun flightsForScope(flights: List<Flight>, scope: String, ref: ReferenceData?): List<Flight> =
+        flights.filter { scope(it, ref) == scope }
 
     fun flightsForCountry(flights: List<Flight>, country: String): List<Flight> =
         flights.filter { it.departureCountry == country || it.arrivalCountry == country }
@@ -273,71 +301,4 @@ object Stats {
 
     fun flightsForYear(flights: List<Flight>, year: Int): List<Flight> =
         flights.filter { Format.year(it.flightDate) == year }
-
-    fun achievements(flights: List<Flight>): List<Achievement> {
-        val s = overall(flights)
-        val all = flights
-        val countries = s.uniqueCountries
-        val airlines = s.uniqueAirlines
-
-        fun ach(id: String, name: String, emoji: String, desc: String, cur: Int, target: Int, curStr: String): Achievement =
-            Achievement(id, name, emoji, desc, cur >= target, if (target == 0) 0f else (cur.toFloat() / target).coerceIn(0f, 1f), curStr)
-
-        val list = mutableListOf<Achievement>()
-        list += ach("first", "First Flight", "✈️", "Log your first flight", s.totalFlights, 1, "${s.totalFlights} flights")
-        list += ach("milestone10", "Sky Veteran", "🔟", "Log 10+ flights", s.totalFlights, 10, "${s.totalFlights} flights")
-        list += ach("milestone25", "Seasoned Flyer", "🥈", "Log 25+ flights", s.totalFlights, 25, "${s.totalFlights} flights")
-        list += ach("milestone50", "Milestone Maker", "🌟", "Log your 50th flight", s.totalFlights, 50, "${s.totalFlights} flights")
-        list += ach("dist10k", "Voyager", "📏", "Fly ${Format.distance(10_000.0, plus = true)}", s.totalDistanceKm.toInt(), 10000, Format.distance(s.totalDistanceKm))
-        list += ach("dist40k", "Circumnavigator", "🔄", "Fly ${Format.distance(40_000.0, plus = true)}", s.totalDistanceKm.toInt(), 40000, Format.distance(s.totalDistanceKm))
-        list += ach("dist100k", "Lunar Leap", "🚀", "Fly ${Format.distance(100_000.0, plus = true)}", s.totalDistanceKm.toInt(), 100000, Format.distance(s.totalDistanceKm))
-        list += ach("airlines5", "Airline Explorer", "🧑‍✈️", "Fly 5+ airlines", airlines, 5, "$airlines airlines")
-        list += ach("countries5", "Intl Traveler", "🌍", "Visit 5+ countries", countries, 5, "$countries countries")
-        list += ach("countries10", "Global Citizen", "🌐", "Visit 10+ countries", countries, 10, "$countries countries")
-        list += ach("airports15", "Jet Setter", "🗺️", "Fly to 15+ airports", s.uniqueAirports, 15, "${s.uniqueAirports} airports")
-
-        // Fun / lifestyle badges
-        val early = all.count { localHour(it) in 0..7 }
-        val night = all.count { localHour(it) >= 22 }
-        val wideBody = wideBodyCount(all)
-        val distinctAircraft = topAircraft(all).size
-        val distinctRoutes = topRoutes(all).size
-        val maxRouteCount = topRoutes(all).firstOrNull()?.count ?: 0
-        val maxSeatCount = topSeats(all).firstOrNull()?.count ?: 0
-        list += ach("early5", "Early Bird", "🌅", "Take 5+ flights before 8am", early, 5, "$early early flights")
-        list += ach("night5", "Night Owl", "🌙", "Take 5+ flights after 10pm", night, 5, "$night night flights")
-        list += ach("widebody10", "Wide-Body Connoisseur", "👑", "Fly 10+ wide-body flights", wideBody, 10, "$wideBody wide-body flights")
-        list += ach("aircraft10", "Aircraft Collector", "🛩️", "Fly 10+ different aircraft types", distinctAircraft, 10, "$distinctAircraft types")
-        list += ach("route5", "Route Regular", "🔁", "Fly the same route 5+ times", maxRouteCount, 5, "best route ×$maxRouteCount")
-        list += ach("routes20", "Globe Trotter", "🌏", "Fly 20+ different routes", distinctRoutes, 20, "$distinctRoutes routes")
-        list += ach("seat5", "Seat Spotter", "💺", "Log the same seat 5+ times", maxSeatCount, 5, "best seat ×$maxSeatCount")
-        list += ach("milestone100", "Frequent Flyer", "💼", "Log 100+ flights", s.totalFlights, 100, "${s.totalFlights} flights")
-        // Longest flight
-        val longest = all.maxByOrNull { it.distance }
-        list += Achievement(
-            "longest", "Longest Haul", "⏳",
-            "Longest flight distance",
-            longest != null && longest.distance >= 1000,
-            if (longest == null) 0f else (longest.distance / 1000.0).coerceIn(0.0, 1.0).toFloat(),
-            longest?.let { Format.distance(it.distance) } ?: "—",
-        )
-
-        // Aspirational badges (high targets to keep chasing)
-        val maxMonthsInYear = all.groupBy { Format.year(it.flightDate) }
-            .values.maxOfOrNull { y -> y.map { Format.month(it.flightDate) }.toSet().size } ?: 0
-        val distinctYears = all.map { Format.year(it.flightDate) }.toSet().size
-        val totalHours = s.totalDurationMinutes / 60
-        val longestDist = longest?.distance ?: 0.0
-        val redEye = all.count { localHour(it) in 0..3 }
-        val maxFlightsInDay = all.groupBy { Format.iso(it.flightDate) }.values.maxOfOrNull { it.size } ?: 0
-        list += ach("yearround", "Year-Round Flyer", "📆", "Fly in all 12 months of a year", maxMonthsInYear, 12, "$maxMonthsInYear/12 months")
-        list += ach("years3", "Time Traveler", "⏰", "Log flights in 3+ different years", distinctYears, 3, "$distinctYears years")
-        list += ach("hours100", "Marathon Man", "⏱️", "Spend 100+ hours in the air", totalHours, 100, Format.duration(s.totalDurationMinutes))
-        list += ach("longest5k", "Sky-High", "🗻", "Fly a single flight of ${Format.distance(5_000.0, plus = true)}", longestDist.toInt(), 5000, longest?.let { Format.distance(it.distance) } ?: "—")
-        list += ach("route10", "Round Tripper", "🔄", "Fly the same route 10+ times", maxRouteCount, 10, "best route ×$maxRouteCount")
-        list += ach("airports30", "Airport Hopper", "🚪", "Fly to 30+ airports", s.uniqueAirports, 30, "${s.uniqueAirports} airports")
-        list += ach("redeye3", "Red-Eye Rider", "🌃", "Take 3+ flights departing between midnight and 4am", redEye, 3, "$redEye red-eye flights")
-        list += ach("day3", "Day Tripper", "🏃", "Log 3+ flights in a single day", maxFlightsInDay, 3, "best day ×$maxFlightsInDay")
-        return list
-    }
 }

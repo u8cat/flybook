@@ -45,11 +45,15 @@ object Units {
     var speed by mutableStateOf(SpeedUnit.KMH)
     var time by mutableStateOf(TimeMode.LOCAL)
 
+    /** ISO 4217 code that statistics convert prices into ("" = none: totals per currency). */
+    var currency by mutableStateOf("")
+
     fun load(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         distance = DistanceUnit.entries.find { it.name == prefs.getString("distance", null) } ?: DistanceUnit.KM
         speed = SpeedUnit.entries.find { it.name == prefs.getString("speed", null) } ?: SpeedUnit.KMH
         time = TimeMode.entries.find { it.name == prefs.getString("time", null) } ?: TimeMode.LOCAL
+        currency = prefs.getString("currency", null).orEmpty()
     }
 
     fun save(context: Context) {
@@ -57,6 +61,7 @@ object Units {
             putString("distance", distance.name)
             putString("speed", speed.name)
             putString("time", time.name)
+            putString("currency", currency)
         }
     }
 }
